@@ -381,7 +381,7 @@ struct RootView: View {
     }
 
     var body: some View {
-        globalOverlays(baseBody)
+        globalOverlays(globalHandlers(baseBody))
     }
 
     /// The tab/split hierarchy plus its first tier of global handlers.
@@ -497,6 +497,13 @@ struct RootView: View {
                 }
             }
         }
+    }
+
+    /// Second tier of global handlers (replacement confirmation, busy
+    /// alert, package messages, pro-mode changes), applied as a separate
+    /// type-checking unit (see `baseBody`).
+    private func globalHandlers<V: View>(_ base: V) -> some View {
+        base
         .actionConfirmation(
             isPresented: Binding(get: { packages.replacement != nil }, set: { if !$0 { packages.replacement = nil } }),
             title: "替换已有解密产物？",
