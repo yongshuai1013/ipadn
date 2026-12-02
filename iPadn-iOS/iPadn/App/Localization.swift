@@ -32,13 +32,13 @@ enum AppText {
     /// finds `zh-Hant` whatever order the bundle lists them in.
     private static func table(for locale: Locale) -> Bundle? {
         let identifier = locale.identifier.replacingOccurrences(of: "_", with: "-")
-        let language = locale.language.languageCode?.identifier
+        let language = locale.languageCode
         return tables.withLock { cache in
             if let cached = cache[identifier] { return cached }
             let available = Bundle.main.localizations
             let match = available.first { $0.caseInsensitiveCompare(identifier) == .orderedSame }
                 ?? available.first { sameLanguageAndScript($0, locale) }
-                ?? available.first { Locale(identifier: $0).language.languageCode?.identifier == language }
+                ?? available.first { Locale(identifier: $0).languageCode == language }
             let bundle = match.flatMap { Bundle.main.path(forResource: $0, ofType: "lproj") }.flatMap(Bundle.init(path:))
             cache[identifier] = bundle
             return bundle
@@ -48,8 +48,16 @@ enum AppText {
     private static let tables = NSLockedValue<[String: Bundle?]>([:])
 
     static func sameLanguageAndScript(_ localization: String, _ locale: Locale) -> Bool {
-        let a = Locale.Language(identifier: Locale.Language(identifier: localization).maximalIdentifier)
-        let b = Locale.Language(identifier: locale.language.maximalIdentifier)
-        return a.languageCode == b.languageCode && a.script == b.script
+        let a = Locale(identifier: localization)
+        return a.languageCode == locale.languageCode && scriptCode(of: a) == scriptCode(of: locale)
+    }
+
+    /// `Locale.scriptCode`, with the likely script filled in the way the
+    /// iOS 16 `Locale.Language.maximalIdentifier` comparison used to: a bare
+    /// `zh` reads as Simplified unless its region is a Traditional one.
+    private static func scriptCode(of locale: Locale) -> String? {
+        if let script = locale.scriptCode { return script }
+        guard locale.languageCode == "zh" else { return nil }
+        return ["TW", "HK", "MO"].contains(locale.regionCode ?? "") ? "Hant" : "Hans"
     }
 }

@@ -294,7 +294,7 @@ enum InAppPriceService {
         // Storefronts that list names in the language first, then the other
         // storefronts that were read.
         var candidates: [String] = []
-        for code in nameRegions(language: language) + [Locale.current.region?.identifier.uppercased()].compactMap({ $0 }) + english.keys.sorted()
+        for code in nameRegions(language: language) + [Locale.current.regionCode?.uppercased()].compactMap({ $0 }) + english.keys.sorted()
         where !candidates.contains(code) && english[code]?.isEmpty == false {
             candidates.append(code)
         }
@@ -316,7 +316,7 @@ enum InAppPriceService {
     /// the language's main storefront (JP for ja, even on a ja-CN device).
     static func nameRegions(language: String) -> [String] {
         let tag = language.lowercased()
-        let tagRegion = Locale(identifier: language).region?.identifier.uppercased()
+        let tagRegion = Locale(identifier: language).regionCode?.uppercased()
         let native: [String]
         switch tag {
         case _ where tag.hasPrefix("zh-hans"): native = ["CN"]
