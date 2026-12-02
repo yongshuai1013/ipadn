@@ -32,6 +32,12 @@ extension LabeledContent where Label == Text {
             Text(LocalizedStringKey(stringLiteral: String(title)))
         }
     }
+
+    /// `LabeledContent(titleKey) { … }` for helpers that carry the title as a
+    /// `LocalizedStringKey` value.
+    init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.init(content: content) { Text(titleKey) }
+    }
 }
 
 extension LabeledContent where Label == Text, Content == Text {
@@ -42,6 +48,11 @@ extension LabeledContent where Label == Text, Content == Text {
             content: { Text(verbatim: value) },
             label: { Text(LocalizedStringKey(stringLiteral: String(title))) }
         )
+    }
+
+    /// `LabeledContent(titleKey, value: "…")`.
+    init(_ titleKey: LocalizedStringKey, value: String) {
+        self.init(content: { Text(verbatim: value) }, label: { Text(titleKey) })
     }
 }
 
