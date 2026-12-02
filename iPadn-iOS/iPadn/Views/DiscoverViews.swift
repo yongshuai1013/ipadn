@@ -87,36 +87,42 @@ struct ChartView: View {
             }
         }
         .toolPage().navigationTitle(chart.title).navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .toolbar { chartToolbar }
+        .task(id: "\(chart.rawValue)-\(genre.rawValue)-\(country)-\(platform.rawValue)") { await load() }
+    }
+
+    /// The toolbar, kept out of `body`: inline, the region menu's rows
+    /// made the whole chart list too complex for the type checker.
+    @ToolbarContentBuilder private var chartToolbar: some ToolbarContent {
+        ToolbarItem(placement: .compatibleTopBarTrailing) {
+            Menu {
+                ForEach(regions, id: \.self) { code in regionMenuRow(code) }
+            } label: {
+                Text(verbatim: StoreRegions.flag(country.uppercased())).font(.title3).frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel(AppText.text("榜单地区：\(StoreRegions.name(country.uppercased()))"))
+            .accessibilityIdentifier("chart.region")
+        }
+        if platform != .macOS {
             ToolbarItem(placement: .compatibleTopBarTrailing) {
                 Menu {
-                    ForEach(regions, id: \.self) { code in
-                        Button { region = code == store.settings.store.country.uppercased() ? nil : code } label: {
-                            if code == country.uppercased() { Label(StoreRegions.flag(code) + " " + StoreRegions.name(code), systemImage: "checkmark") }
-                            else { Text(StoreRegions.flag(code) + " " + StoreRegions.name(code)) }
-                        }
+                    Picker("分类", selection: $genre) {
+                        ForEach(ChartGenre.allCases) { Text(verbatim: $0.title).tag($0) }
                     }
                 } label: {
-                    Text(verbatim: StoreRegions.flag(country.uppercased())).font(.title3).frame(minWidth: 44, minHeight: 44)
+                    Image(systemName: genre == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                        .frame(minWidth: 44, minHeight: 44)
                 }
-                .accessibilityLabel(AppText.text("榜单地区：\(StoreRegions.name(country.uppercased()))"))
-                .accessibilityIdentifier("chart.region")
-            }
-            if platform != .macOS {
-                ToolbarItem(placement: .compatibleTopBarTrailing) {
-                    Menu {
-                        Picker("分类", selection: $genre) {
-                            ForEach(ChartGenre.allCases) { Text(verbatim: $0.title).tag($0) }
-                        }
-                    } label: {
-                        Image(systemName: genre == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .accessibilityLabel(AppText.text("分类：\(genre.title)"))
-                }
+                .accessibilityLabel(AppText.text("分类：\(genre.title)"))
             }
         }
-        .task(id: "\(chart.rawValue)-\(genre.rawValue)-\(country)-\(platform.rawValue)") { await load() }
+    }
+
+    @ViewBuilder private func regionMenuRow(_ code: String) -> some View {
+        Button { region = code == store.settings.store.country.uppercased() ? nil : code } label: {
+            if code == country.uppercased() { Label(StoreRegions.flag(code) + " " + StoreRegions.name(code), systemImage: "checkmark") }
+            else { Text(StoreRegions.flag(code) + " " + StoreRegions.name(code)) }
+        }
     }
 
     private func load() async {

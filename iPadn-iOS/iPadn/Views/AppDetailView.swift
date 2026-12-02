@@ -9,6 +9,7 @@ struct AppDetailView: View {
     /// Start the primary download as soon as the page opens (search "获取").
     var autoStart = false
     @State private var autoStarted = false
+    @State private var shareFile: SharedFile?
     @State private var versions: [AppVersion] = []
     @State private var versionsLoading = false
     @State private var manualID = ""
@@ -441,6 +442,7 @@ struct AppDetailView: View {
             } label: { EmptyView() }
             .hidden()
         }
+        .sheet(item: $shareFile) { file in ShareSheet(items: [file.url]) }
         .sheet(isPresented: $showVerification, onDismiss: {
             guard verifiedForRetry else {
                 retryVersionsAfterVerification = false
@@ -573,7 +575,7 @@ struct AppDetailView: View {
                     primaryButton
                     Spacer(minLength: 0)
                     if let storeURL {
-                        ShareLink(item: storeURL) { Image(systemName: "square.and.arrow.up").font(.title3) }
+                        Button { shareFile = SharedFile(url: storeURL) } label: { Image(systemName: "square.and.arrow.up").font(.title3) }
                             .buttonStyle(.borderless).accessibilityLabel("分享商店链接")
                     }
                 }
@@ -1202,7 +1204,7 @@ private struct ScreenshotStrip: View {
             }
             .compatibleHorizontalScrollMargins(margin)
             .compatibleViewAlignedScrolling()
-            .scrollDisabled(placeholders)
+            .compatibleScrollDisabled(placeholders)
             HStack(spacing: 8) {
                 DeviceGlyph(platform: platform)
                 Text(platform == .iOS ? "iPhone" : platform == .tvOS ? "Apple TV" : platform.title)

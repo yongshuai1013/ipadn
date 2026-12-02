@@ -124,15 +124,14 @@ struct SearchView: View {
         if !store.searchHistory.isEmpty {
             // Short terms as chips that wrap, rather than one wide row each.
             Section {
-                ChipFlow(spacing: 8) {
-                    ForEach(Array(store.searchHistory.prefix(12))) { item in
-                        // Tap searches; a long press lifts just this chip with a Delete menu.
-                        MenuChip(title: item.term, symbol: "magnifyingglass", identifier: "history.\(item.id)",
-                                 deleteTitle: AppText.text("删除")) {
-                            store.search(item.term)
-                        } onDelete: {
-                            withAnimation { store.removeHistory(item.term) }
-                        }
+                ChipFlow(spacing: 8, items: Array(store.searchHistory.prefix(12)),
+                         chipWidth: { MenuChip.fittingWidth(forTitle: $0.term) }, chipHeight: MenuChip.chipHeight) { item in
+                    // Tap searches; a long press lifts just this chip with a Delete menu.
+                    MenuChip(title: item.term, symbol: "magnifyingglass", identifier: "history.\(item.id)",
+                             deleteTitle: AppText.text("删除")) {
+                        store.search(item.term)
+                    } onDelete: {
+                        withAnimation { store.removeHistory(item.term) }
                     }
                 }
                 .listRowBackground(Color.clear)
@@ -287,7 +286,6 @@ struct AccountAvatar: View {
                 Text(initials)
                     .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
-                    .contentTransition(.opacity)
             }
         }
         .frame(width: size, height: size)

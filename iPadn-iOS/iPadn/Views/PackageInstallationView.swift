@@ -78,7 +78,6 @@ struct PackageInstallationView: View {
                                      : nativePhase != nil ? "正在安装…"
                                      : busy ? "正在准备…"
                                      : openingSystem ? "正在打开安装…" : "安装")
-                                    .contentTransition(.opacity)
                             }
                             .frame(maxWidth: .infinity)
                             .animation(.easeOut(duration: 0.15), value: busy || openingSystem || cancelling || nativePhase != nil)

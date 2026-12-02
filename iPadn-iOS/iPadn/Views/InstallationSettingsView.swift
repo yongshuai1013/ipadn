@@ -169,7 +169,7 @@ struct InstallationSettingsView: View {
                             ToolbarItem(placement: .cancellationAction) { Button("取消") { certificateData = nil; password = ""; issue = nil } }
                             ToolbarItem(placement: .confirmationAction) { Button("导入") { saveCertificate() } }
                         }
-                }.navigationViewStyle(.stack).presentationDetents([.medium, .large])
+                }.navigationViewStyle(.stack)
             }
             .actionConfirmation(isPresented: $removingPairingFile, title: "移除配对文件？", message: "之后使用原生安装需要重新导入。", confirmTitle: "移除", destructive: true) {
                 do { try NativeInstaller.removePairingFile(); hasPairingFile = NativeInstaller.hasPairingFile; store.infoMessage = AppText.text("配对文件已移除。") }

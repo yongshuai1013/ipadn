@@ -321,6 +321,15 @@ struct RootView: View {
         #endif
     }
 
+    /// Sidebar badge per destination, kept out of the row expression:
+    /// inline, the nested conditional made the sidebar list too complex
+    /// for the type checker.
+    private func sidebarBadge(for id: TabID) -> Int {
+        if id == .downloads { return downloadsBadge }
+        if id == .accounts { return store.appUpdate != nil ? 1 : 0 }
+        return 0
+    }
+
     private var tabSelectionBinding: Binding<TabID> {
         Binding(
             get: { tabs.id },
@@ -353,7 +362,7 @@ struct RootView: View {
                         Section {
                             ForEach(destinations, id: \.id) { item in
                                 Label(item.title, systemImage: item.symbol)
-                                    .badge(item.id == .downloads ? downloadsBadge : (item.id == .accounts && store.appUpdate != nil ? 1 : 0))
+                                    .badge(sidebarBadge(for: item.id))
                                     .tag(item.id)
                             }
                         }
@@ -806,7 +815,6 @@ private struct RootNoticeOverlay: View {
                                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                                 Text(message).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                                     .fixedSize(horizontal: false, vertical: true)
-                                    .contentTransition(.opacity)
                             }
                             .padding(.horizontal, 18).padding(.vertical, 11).frame(minHeight: 44)
                         }
@@ -1450,7 +1458,6 @@ private struct SheetNoticeOverlay: View {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                         Text(message).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
-                            .contentTransition(.opacity)
                     }
                     .padding(.horizontal, 18).padding(.vertical, 11).frame(minHeight: 44)
                 }

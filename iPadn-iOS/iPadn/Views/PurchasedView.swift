@@ -174,7 +174,7 @@ struct PurchasedView: View {
                                 Label(batchProgress.map { AppText.text("正在添加 \($0.done)/\($0.total)") }
                                         ?? AppText.text("全部备份（\(visible.count) 个）"),
                                       systemImage: "square.and.arrow.down.on.square")
-                                    .fontWeight(.semibold)
+                                    .compatibleFontWeight(.semibold)
                             }
                             .disabled(batchProgress != nil)
                             .accessibilityIdentifier("purchased.backup-all")

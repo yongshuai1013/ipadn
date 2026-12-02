@@ -3033,22 +3033,31 @@ final class ToolStore: ObservableObject {
                 .joined(separator: "\n")
         }
         let installLog = InstallLog.shared.text.isEmpty ? "(empty)" : cleanLines(InstallLog.shared.text)
-        return [
-            "iPadn " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""), "Platform: \(settings.store.platform.title)", "Region: \(settings.store.country)",
+        // The lines are assembled in pieces: as one literal, the nested
+        // ternaries and interpolations timed out the type checker.
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let taskStates = downloads.jobs.map { "\($0.id.uuidString.prefix(8)): \($0.status.rawValue)" }.joined(separator: ", ")
+        let installationKind = settings.nativeInstallation ? "native" : settings.automaticInstallation ? "one-tap" : settings.localInstallation ? "local certificate" : "proxy"
+        let nativeInstaller = (NativeInstaller.isAvailable ? "linked" : "not linked") + ", pairing file: " + (NativeInstaller.hasPairingFile ? "yes" : "no")
+        let header = [
+            "iPadn " + version, "Platform: \(settings.store.platform.title)", "Region: \(settings.store.country)",
             "Jobs: \(downloads.jobs.count)", "Concurrent limit: \(settings.maxConcurrentDownloads)",
             "Version sources: \(settings.versionSources.filter(\.enabled).count)",
-            "Task states: " + downloads.jobs.map { "\($0.id.uuidString.prefix(8)): \($0.status.rawValue)" }.joined(separator: ", "),
-            "Installation: " + (settings.nativeInstallation ? "native" : settings.automaticInstallation ? "one-tap" : settings.localInstallation ? "local certificate" : "proxy"),
-            "Native installer: " + (NativeInstaller.isAvailable ? "linked" : "not linked") + ", pairing file: " + (NativeInstaller.hasPairingFile ? "yes" : "no"),
+            "Task states: " + taskStates,
+            "Installation: " + installationKind,
+            "Native installer: " + nativeInstaller,
             "Runs inside LiveContainer: " + (InstallLog.insideLiveContainer ? "yes" : "no"),
             "Proxy or VPN on: " + (LocalHostRecord.proxyOrVPNActive ? "yes" : "no"),
-            "iOS " + UIDevice.current.systemVersion,
+            "iOS " + UIDevice.current.systemVersion
+        ]
+        let sections = [
             "Last login (metadata only):", cleanLines(apple.loginDiagnostic),
             "Last update check (metadata only):", cleanLines(appUpdateDiagnostic),
             "Recent request failures (metadata only):", cleanLines(RequestFailureLog.text),
             "Installation server log:", installLog,
             "Contains no credentials, cookies, Apple account names or download URLs."
-        ].joined(separator: "\n")
+        ]
+        return (header + sections).joined(separator: "\n")
     }
 }
 

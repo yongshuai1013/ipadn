@@ -320,12 +320,16 @@ struct LoginView: View {
             .frame(maxWidth: 460).padding(.horizontal, 24).padding(.vertical, 20)
             .frame(maxWidth: .infinity)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .compatibleScrollDismissesKeyboardInteractively()
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(busy)
         .toolbar {
-            if busy { ToolbarItem(placement: .compatibleTopBarTrailing) { Button("取消") { loginTask?.cancel() } } }
+            // The conditional lives inside the item: `ToolbarContentBuilder`
+            // has no `buildIf` before iOS 16.
+            ToolbarItem(placement: .compatibleTopBarTrailing) {
+                if busy { Button("取消") { loginTask?.cancel() } }
+            }
         }
         .onDisappear { loginTask?.cancel() }
     }

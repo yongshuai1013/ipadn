@@ -1303,8 +1303,8 @@ struct VerificationCodeField: View {
 
 struct ToolPageStyle: ViewModifier {
     func body(content: Content) -> some View {
-        content.listStyle(.insetGrouped).scrollContentBackground(.hidden)
-            .background(Color(.systemGroupedBackground)).scrollDismissesKeyboard(.interactively)
+        content.listStyle(.insetGrouped).compatibleScrollContentBackgroundHidden()
+            .background(Color(.systemGroupedBackground)).compatibleScrollDismissesKeyboardInteractively()
             .compatibleListSectionSpacing(20)
             .compatibleVerticalContentMargin(.bottom, 20)
     }
@@ -1391,7 +1391,8 @@ extension Animation {
 extension View {
     @ViewBuilder func compatibleSymbolReplacement() -> some View {
         if #available(iOS 17, *) { contentTransition(.symbolEffect(.replace)) }
-        else { contentTransition(.opacity) }
+        else if #available(iOS 16, *) { contentTransition(.opacity) }
+        else { self }
     }
     @ViewBuilder func compatibleSelectionFeedback<T: Equatable>(trigger: T) -> some View {
         if #available(iOS 17, *) { sensoryFeedback(.selection, trigger: trigger) }
@@ -1554,11 +1555,51 @@ extension View {
     /// Digits roll down as a countdown ticks, like Telegram's undo timer.
     @ViewBuilder func compatibleCountdownTransition() -> some View {
         if #available(iOS 17, *) { contentTransition(.numericText(countsDown: true)) }
-        else { contentTransition(.numericText()) }
+        else if #available(iOS 16, *) { contentTransition(.numericText()) }
+        else { self }
     }
 
     @ViewBuilder func compatibleNumericTransition() -> some View {
-        contentTransition(.numericText())
+        if #available(iOS 16, *) { contentTransition(.numericText()) }
+        else { self }
+    }
+
+    /// iOS 15: a grouped list already paints `systemGroupedBackground`
+    /// itself, so hiding the scroll content background changes nothing.
+    @ViewBuilder func compatibleScrollContentBackgroundHidden() -> some View {
+        if #available(iOS 16, *) { scrollContentBackground(.hidden) }
+        else { self }
+    }
+
+    /// SwiftUI has no scroll-driven keyboard dismissal before iOS 16;
+    /// on 15 the modifier is simply absent.
+    @ViewBuilder func compatibleScrollDismissesKeyboardInteractively() -> some View {
+        if #available(iOS 16, *) { scrollDismissesKeyboard(.interactively) }
+        else { self }
+    }
+
+    /// Scroll locking while placeholder content loads has no iOS 15
+    /// equivalent; the strip stays scrollable there.
+    @ViewBuilder func compatibleScrollDisabled(_ disabled: Bool) -> some View {
+        if #available(iOS 16, *) { scrollDisabled(disabled) }
+        else { self }
+    }
+
+    /// iOS 15 form of the environment `fontWeight` modifier: set a
+    /// weighted body font instead. Every call site renders with the
+    /// default body font, so the result matches.
+    @ViewBuilder func compatibleFontWeight(_ weight: Font.Weight) -> some View {
+        if #available(iOS 16, *) { fontWeight(weight) }
+        else { font(.body.weight(weight)) }
+    }
+
+    /// iOS 15 form of the `accessibilityActions` builder: repeated
+    /// singular `accessibilityAction(named:)` modifiers accumulate on
+    /// the same view, one per action.
+    func compatibleAccessibilityActions(_ actions: [(title: String, perform: () -> Void)]) -> some View {
+        actions.reduce(AnyView(self)) { view, action in
+            AnyView(view.accessibilityAction(named: Text(action.title), action: action.perform))
+        }
     }
 
     @ViewBuilder func compatibleBounce(trigger: some Equatable) -> some View {
@@ -1577,48 +1618,58 @@ extension View {
     }
 }
 
-/// Places views left to right and wraps to a new line when one doesn't fit,
-/// like tags (recent searches).
-struct ChipFlow: Layout {
+/// Places chips left to right and wraps to a new line when one doesn't
+/// fit, like tags (recent searches). This was a SwiftUI `Layout`; the
+/// protocol does not exist before iOS 16, so on the iOS 15 codebase the
+/// rows are precomputed from caller-measured chip widths and rendered
+/// as stacked HStacks — same wrapping rule, same visual result. The
+/// available width is measured with the codebase's geometry observer
+/// (the same pattern the search header uses), so the first pass lays
+/// out as a single row and settles immediately after.
+struct ChipFlow<Item: Identifiable, Chip: View>: View {
     var spacing: CGFloat = 8
+    let items: [Item]
+    /// Chip width used for the wrapping decision; chips are then framed
+    /// at exactly this width and `chipHeight`.
+    let chipWidth: (Item) -> CGFloat
+    let chipHeight: CGFloat
+    @ViewBuilder let chip: (Item) -> Chip
+    @State private var availableWidth: CGFloat = 0
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? .infinity
-        let rows = arrange(subviews, width: width)
-        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, rows.count - 1))
-        return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var y = bounds.minY
-        for row in arrange(subviews, width: bounds.width) {
-            var x = bounds.minX
-            for index in row.indices {
-                let size = subviews[index].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
-                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
-                x += size.width + spacing
+    private var rows: [[Item]] {
+        guard availableWidth > 0 else { return items.isEmpty ? [] : [items] }
+        var rows: [[Item]] = []
+        var current: [Item] = []
+        var currentWidth: CGFloat = 0
+        for item in items {
+            let width = chipWidth(item)
+            let needed = current.isEmpty ? width : currentWidth + spacing + width
+            if needed > availableWidth, !current.isEmpty {
+                rows.append(current)
+                current = []
+                currentWidth = 0
             }
-            y += row.height + spacing
+            currentWidth = current.isEmpty ? width : currentWidth + spacing + width
+            current.append(item)
         }
-    }
-
-    private struct Row { var indices: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
-
-    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
-        var rows: [Row] = []
-        var current = Row()
-        for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil))
-            let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
-            if needed > width, !current.indices.isEmpty {
-                rows.append(current); current = Row()
-            }
-            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
-            current.height = max(current.height, size.height)
-            current.indices.append(index)
-        }
-        if !current.indices.isEmpty { rows.append(current) }
+        if !current.isEmpty { rows.append(current) }
         return rows
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            ForEach(rows.indices, id: \.self) { row in
+                HStack(spacing: spacing) {
+                    ForEach(rows[row]) { item in
+                        chip(item).frame(width: chipWidth(item), height: chipHeight)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .compatibleOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { nextWidth in
+            if abs(availableWidth - nextWidth) > 0.5 { availableWidth = nextWidth }
+        }
     }
 }
 
@@ -1689,10 +1740,20 @@ struct MenuChip: UIViewRepresentable {
         }]
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: TactileContainerView, context: Context) -> CGSize? {
-        context.coordinator.host?.sizeThatFits(in: CGSize(width: proposal.width ?? .greatestFiniteMagnitude,
-                                                          height: .greatestFiniteMagnitude))
+    /// Width of the rendered label, used by `ChipFlow`'s row math (the
+    /// `Layout`-era representable `sizeThatFits` hook does not exist
+    /// before iOS 16; `ChipFlow` frames each chip explicitly instead):
+    /// horizontal padding (14 × 2), the 6 pt HStack spacing, the symbol
+    /// at footnote size and the title at subheadline size, rounded up
+    /// with a small allowance so a computed row never overflows.
+    static func fittingWidth(forTitle title: String) -> CGFloat {
+        let font = UIFont.preferredFont(forTextStyle: .subheadline)
+        let textWidth = (title as NSString).size(withAttributes: [.font: font]).width
+        return ceil(textWidth) + 14 * 2 + 6 + 14 + 3
     }
+
+    /// Height every chip renders at (the label's minimum height).
+    static let chipHeight: CGFloat = 38
 
     final class Coordinator: NSObject, UIContextMenuInteractionDelegate {
         var chip: MenuChip

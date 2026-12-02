@@ -932,11 +932,9 @@ private struct RevealDeleteModifier: ViewModifier {
                 RevealCoordinator.shared.clear(id, immediately: true)
                 driver.close(immediately: true)
             }
-            .accessibilityActions {
-                ForEach(Array(actions.enumerated()), id: \.offset) { _, item in
-                    Button(item.title) { if enabled { commit(item) } }
-                }
-            }
+            .compatibleAccessibilityActions(actions.map { item in
+                (title: item.title, perform: { if enabled { commit(item) } })
+            })
     }
     private func actionButton(_ item: RevealAction, frame: RevealDriver.ButtonFrame) -> some View {
         Button(role: item.role) { commit(item) } label: {

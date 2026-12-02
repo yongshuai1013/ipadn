@@ -18,6 +18,7 @@ struct WiFiTransferView: View {
     @State private var stoppedReason: String?
     @State private var lastActivity = Date()
     @State private var starting = false
+    @State private var shareFile: SharedFile?
     /// The address of this page visit: kept across a suspension, new when
     /// the page is opened again.
     @State private var sessionKey: String?
@@ -87,7 +88,7 @@ struct WiFiTransferView: View {
                             Button("拷贝地址", systemImage: "doc.on.doc") {
                                 UIPasteboard.general.string = address.absoluteString; UX.feedback()
                             }
-                            ShareLink(item: address) { Label("分享", systemImage: "square.and.arrow.up") }
+                            Button { shareFile = SharedFile(url: address) } label: { Label("分享", systemImage: "square.and.arrow.up") }
                         }
                         .buttonStyle(.bordered)
                     }
@@ -124,6 +125,7 @@ struct WiFiTransferView: View {
             .font(.footnote).foregroundStyle(.secondary)
         }
         .toolPage().navigationTitle("Wi‑Fi 传输").navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $shareFile) { file in ShareSheet(items: [file.url]) }
         .task {
             #if canImport(TestFlightKit)
             tfProducts.refresh()

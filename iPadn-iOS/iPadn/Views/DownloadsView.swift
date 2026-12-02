@@ -208,7 +208,7 @@ struct DownloadsView: View {
                         .foregroundStyle(.secondary)
                     Spacer()
                     Button("删除所选", systemImage: "trash", role: .destructive) { askDelete(selection) }
-                        .fontWeight(.semibold)
+                        .compatibleFontWeight(.semibold)
                         .disabled(selection.isEmpty)
                         .accessibilityIdentifier("downloads.delete-selected")
                 }
@@ -297,31 +297,7 @@ struct DownloadsView: View {
                 if let job = manager.jobs.first(where: { $0.id == item.id }) {
                     Form {
                         Section { AppRow(app: packageDisplayApp(job)); TaskStatusPill(status: job.status) }
-                        Section("任务信息") {
-                            LabeledContent("客户端") {
-                                HStack(spacing: 6) {
-                                    PlatformGlyph(platform: job.platformLabel, size: 14)
-                                    Text(verbatim: PlatformGlyph.displayName(for: job.platformLabel))
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            LabeledContent("添加时间", value: job.createdAt.formatted(date: .abbreviated, time: .shortened))
-                            TaskSizeRows(job: job, progress: manager.progress(for: job.id))
-                            if let marketing = job.resolvedMarketingVersion {
-                                LabeledContent("商店版本", value: marketing)
-                            }
-                            let packageShort = job.app.version.trimmingCharacters(in: .whitespacesAndNewlines)
-                            if !packageShort.isEmpty && packageShort != AppVersion.unknown {
-                                LabeledContent("包内版本", value: packageShort)
-                            }
-                            if let build = job.resolvedBundleVersion {
-                                LabeledContent("构建号", value: build)
-                            }
-                            if let versionID = job.resolvedExternalVersionID {
-                                LabeledContent("商店版本 ID", value: versionID)
-                            }
-                            if let account = job.account { LabeledContent("Apple 账号", value: account) }
-                        }
+                        taskInfoSection(job: job)
                         if let error = job.error { Section("未完成原因") { Text(error).font(.subheadline) } }
                         if job.status == .completed {
                             if let file = manager.fileURL(job) {
@@ -341,7 +317,7 @@ struct DownloadsView: View {
                                         }
                                     }
                                 }
-                                Section { ShareLink(item: file) { Label("导出文件", systemImage: "square.and.arrow.up") } }
+                                Section { Button { share = SharedFile(url: file) } label: { Label("导出文件", systemImage: "square.and.arrow.up") } }
                                 if store.settings.proMode {
                                     decryptSection(job: job, file: file)
                                 }
@@ -350,7 +326,7 @@ struct DownloadsView: View {
                     }.toolPage().navigationTitle("任务详情").navigationBarTitleDisplayMode(.inline)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { inspecting = nil } } }
                 }
-            }.navigationViewStyle(.stack).presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+            }.navigationViewStyle(.stack)
         }
         .alert("通过链接下载", isPresented: $addLink) {
             TextField("https://…", text: $link).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
@@ -391,8 +367,6 @@ struct DownloadsView: View {
                     }
             }
             .navigationViewStyle(.stack)
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
         }
         #if canImport(TestFlightKit)
         .sheet(item: $inspectingTFItem, onDismiss: flushPackageNavigation) { item in
@@ -519,6 +493,36 @@ struct DownloadsView: View {
     private func startDecrypt(_ job: DownloadJob) {
         guard store.settings.proMode, job.status == .completed, manager.fileURL(job) != nil else { return }
         openPackage(.source(job.id), start: job.id)
+    }
+    /// The job-detail metadata section, kept out of the sheet's `Form`
+    /// expression: inline, the section's conditional rows made the whole
+    /// form too complex for the type checker.
+    @ViewBuilder private func taskInfoSection(job: DownloadJob) -> some View {
+        Section("任务信息") {
+            LabeledContent("客户端") {
+                HStack(spacing: 6) {
+                    PlatformGlyph(platform: job.platformLabel, size: 14)
+                    Text(verbatim: PlatformGlyph.displayName(for: job.platformLabel))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            LabeledContent("添加时间", value: job.createdAt.formatted(date: .abbreviated, time: .shortened))
+            TaskSizeRows(job: job, progress: manager.progress(for: job.id))
+            if let marketing = job.resolvedMarketingVersion {
+                LabeledContent("商店版本", value: marketing)
+            }
+            let packageShort = job.app.version.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !packageShort.isEmpty && packageShort != AppVersion.unknown {
+                LabeledContent("包内版本", value: packageShort)
+            }
+            if let build = job.resolvedBundleVersion {
+                LabeledContent("构建号", value: build)
+            }
+            if let versionID = job.resolvedExternalVersionID {
+                LabeledContent("商店版本 ID", value: versionID)
+            }
+            if let account = job.account { LabeledContent("Apple 账号", value: account) }
+        }
     }
     @ViewBuilder private func decryptSection(job: DownloadJob, file: URL) -> some View {
         let record = packageRecord(job)
@@ -1180,7 +1184,7 @@ struct DownloadsView: View {
                 }
 
                 Section {
-                    ShareLink(item: item.fileURL) {
+                    Button { share = SharedFile(url: item.fileURL) } label: {
                         Label("导出文件", systemImage: "square.and.arrow.up")
                     }
                 }
@@ -1230,8 +1234,6 @@ struct DownloadsView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 
     private func tfProductRow(_ item: TFProductItem) -> some View {
@@ -1810,8 +1812,6 @@ private struct AddDownloadSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .compatibleScrollBounce()
-        .presentationDetents([.height(hasActiveJobs ? 380 : 260), .large])
-        .presentationDragIndicator(.visible)
         .sheet(item: $picker) { kind in
             PackageDocumentPicker { result in
                 picker = nil
