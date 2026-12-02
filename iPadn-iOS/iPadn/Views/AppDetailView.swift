@@ -389,7 +389,6 @@ struct AppDetailView: View {
                     } header: { sectionTitle(extras?.developer.isEmpty == false ? "更多来自 \(extras!.developer)" : "同一开发者的其他应用") }
                 }
             }
-            .labeledContentStyle(CardLabeledContentStyle())
             .padding(.top, 8).padding(.bottom, 24)
         }
         .compatibleScrollPhaseTracking(scrollGate)
@@ -1299,7 +1298,6 @@ struct CardSection<Content: View, Header: View>: View {
             header.padding(.horizontal, Self.pageMargin + 20)
             if plain { content } else {
                 _VariadicView.Tree(CardRows()) { content }
-                    .labeledContentStyle(CardLabeledContentStyle())
                     .background(Color(.secondarySystemGroupedBackground),
                                 in: RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
                     .padding(.horizontal, Self.pageMargin)
@@ -1332,17 +1330,6 @@ private struct CardRows: _VariadicView_UnaryViewRoot {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 if child.id != last { Divider().padding(.leading, 20) }
             }
-        }
-    }
-}
-
-/// Label on the left, value on the right, as in a list.
-private struct CardLabeledContentStyle: LabeledContentStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            configuration.label.foregroundStyle(.primary)
-            Spacer(minLength: 12)
-            configuration.content.foregroundStyle(.secondary).multilineTextAlignment(.trailing)
         }
     }
 }
