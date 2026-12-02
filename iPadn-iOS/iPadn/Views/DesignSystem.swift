@@ -1596,7 +1596,7 @@ extension View {
     /// iOS 15 form of the `accessibilityActions` builder: repeated
     /// singular `accessibilityAction(named:)` modifiers accumulate on
     /// the same view, one per action.
-    func compatibleAccessibilityActions(_ actions: [(title: String, perform: () -> Void)]) -> some View {
+    func compatibleAccessibilityActions(_ actions: [(title: LocalizedStringKey, perform: () -> Void)]) -> some View {
         actions.reduce(AnyView(self)) { view, action in
             AnyView(view.accessibilityAction(named: Text(action.title), action.perform))
         }

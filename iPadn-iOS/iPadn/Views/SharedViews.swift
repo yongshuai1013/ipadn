@@ -345,6 +345,24 @@ struct RootView: View {
         .navigationTitle("iPadn")
     }
 
+    /// The split view's detail column (only the active section's stack),
+    /// as its own type-checking unit: inline inside the sidebar branch
+    /// it timed out the type checker.
+    @ViewBuilder private func detailColumn(for activeTab: TabID) -> some View {
+        Group {
+            switch activeTab {
+            case .search: pageStack(.search)
+            case .downloads: pageStack(.downloads)
+            case .packages: pageStack(.packages)
+            case .purchased: pageStack(.purchased)
+            case .accounts: pageStack(.accounts)
+            }
+        }
+        .id(activeTab)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemGroupedBackground))
+    }
+
     private var tabSelectionBinding: Binding<TabID> {
         Binding(
             get: { tabs.id },
@@ -381,18 +399,7 @@ struct RootView: View {
                 let activeTab: TabID = (tabs.id == .packages && !store.settings.proMode) ? .search : tabs.id
                 NavigationView {
                     sidebarList
-                    Group {
-                        switch activeTab {
-                        case .search: pageStack(.search)
-                        case .downloads: pageStack(.downloads)
-                        case .packages: pageStack(.packages)
-                        case .purchased: pageStack(.purchased)
-                        case .accounts: pageStack(.accounts)
-                        }
-                    }
-                    .id(activeTab)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(.systemGroupedBackground))
+                    detailColumn(for: activeTab)
                 }
                 .navigationViewStyle(.doubleColumn)
             } else {
