@@ -11,7 +11,11 @@ enum PackageRoute: Hashable {
 /// packages tab stack (the shared presentation coordinator); a local stack
 /// (e.g. the TestFlight decrypt modal) overrides this with its own routes.
 private struct PackageRoutePushKey: EnvironmentKey {
-    static let defaultValue: (PackageRoute) -> Void = { FairPlayPresentation.shared.push($0) }
+    /// Invoked only from SwiftUI view code (button actions), i.e. always on
+    /// the main actor in practice; the coordinator itself is main-actor-bound.
+    static let defaultValue: (PackageRoute) -> Void = { route in
+        MainActor.assumeIsolated { FairPlayPresentation.shared.push(route) }
+    }
 }
 
 extension EnvironmentValues {
