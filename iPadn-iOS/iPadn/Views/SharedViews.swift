@@ -401,7 +401,7 @@ struct RootView: View {
                     sidebarList
                     detailColumn(for: activeTab)
                 }
-                .navigationViewStyle(.doubleColumn)
+                .navigationViewStyle(DoubleColumnNavigationViewStyle())
             } else {
                 TabView(selection: tabSelectionBinding) {
                     pageStack(.search)
