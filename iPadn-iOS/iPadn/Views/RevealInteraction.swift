@@ -630,7 +630,7 @@ private final class RevealDriver: NSObject, ObservableObject {
         guard blocksPress else { return }
         pressReset?.cancel()
         pressReset = Task { @MainActor [weak self] in
-            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            do { try await Task.sleep(nanoseconds: UInt64((300) * 1_000_000)) } catch { return }
             self?.blocksPress = false
         }
     }

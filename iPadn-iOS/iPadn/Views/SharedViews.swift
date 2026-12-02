@@ -513,7 +513,7 @@ struct RootView: View {
             ExistingAccountVerificationView(accountID: request.accountID) {
                 // Runs after the sheet has closed, so a retry can present again.
                 let retry = request.retry
-                Task { @MainActor in try? await Task.sleep(for: .milliseconds(400)); retry?() }
+                Task { @MainActor in try? await Task.sleep(nanoseconds: UInt64((400) * 1_000_000)); retry?() }
             }
         }
         .sheet(item: $store.installingJob) { job in
@@ -526,7 +526,7 @@ struct RootView: View {
                 LoginView(initialAccountID: prompt.accountID) {
                     let retry = prompt.retry
                     store.loginPrompt = nil
-                    Task { @MainActor in try? await Task.sleep(for: .milliseconds(350)); retry?() }
+                    Task { @MainActor in try? await Task.sleep(nanoseconds: UInt64((350) * 1_000_000)); retry?() }
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -841,7 +841,7 @@ private struct RootNoticeOverlay: View {
             }
             let remaining = notice.created.addingTimeInterval(UndoNotice.duration).timeIntervalSinceNow
             if remaining > 0 {
-                do { try await Task.sleep(for: .seconds(remaining)) } catch { return }
+                do { try await Task.sleep(nanoseconds: UInt64((remaining) * 1_000_000_000)) } catch { return }
             }
             if notices.undoNotice?.id == notice.id && notices.undoNotice?.revision == notice.revision {
                 notices.undoNotice = nil
@@ -858,7 +858,7 @@ private struct RootNoticeOverlay: View {
             #endif
             // Longer notices (setup steps, other languages) stay up longer.
             let seconds = min(8, max(3.5, Double(message.count) / 14))
-            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            do { try await Task.sleep(nanoseconds: UInt64((seconds) * 1_000_000_000)) } catch { return }
             if notices.infoMessage == message { notices.infoMessage = nil }
         }
     }
@@ -1010,7 +1010,7 @@ struct TabReselectScroll: UIViewRepresentable {
             }
             installTask = Task { @MainActor [weak self] in
                 for delayMs in [16, 40, 100, 220, 450] {
-                    try? await Task.sleep(for: .milliseconds(delayMs))
+                    try? await Task.sleep(nanoseconds: UInt64((delayMs) * 1_000_000))
                     guard !Task.isCancelled, let self else { return }
                     let result = self.attachCurrent()
                     if result == .attached {
@@ -1028,7 +1028,7 @@ struct TabReselectScroll: UIViewRepresentable {
             guard enableVectorIcons else { return }
             followUpTask?.cancel()
             followUpTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(50))
+                try? await Task.sleep(nanoseconds: UInt64((50) * 1_000_000))
                 guard !Task.isCancelled, let self, self.enableVectorIcons, let bar = self.watched else { return }
                 if TabReselectScroll.attachVectorIcons(in: bar, kinds: self.kinds) == .unsupportedHierarchy {
                     self.isAttached = false

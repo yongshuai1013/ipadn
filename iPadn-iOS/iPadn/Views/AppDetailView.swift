@@ -322,18 +322,13 @@ struct AppDetailView: View {
                                         }
                                     }
                             }
-                        let translates = TranslateButton.offered(for: app.description, translation: translatedDescription)
                         let showMore = !showDescription && truncated
-                        if showMore || translates {
+                        if showMore {
                             HStack {
                                 if showMore {
                                     Button("更多") { withAnimation { showDescription = true } }
                                 }
                                 Spacer()
-                                if translates {
-                                    TranslateButton(text: app.description, translation: $translatedDescription)
-                                        .accessibilityIdentifier("detail.description.translate")
-                                }
                             }
                             .font(.subheadline).buttonStyle(.borderless)
                         }
@@ -1739,12 +1734,6 @@ private struct VersionRowView: View {
                 if let note, !note.text.isEmpty, isExpanded {
                     Text(translatedNote ?? note.text).font(.footnote).foregroundStyle(.secondary)
                         .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                    if TranslateButton.offered(for: note.text, translation: translatedNote) {
-                        TranslateButton(text: note.text, translation: Binding(
-                            get: { translatedNote }, set: { onTranslateNote($0) }))
-                            .font(.caption.weight(.medium)).buttonStyle(.borderless)
-                            .accessibilityIdentifier("detail.version.translate." + version.id)
-                    }
                 }
             }
         }

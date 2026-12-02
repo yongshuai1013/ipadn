@@ -1,5 +1,4 @@
 import SwiftUI
-import Charts
 
 extension WatchChange {
     /// A short tag for lists.
@@ -144,24 +143,18 @@ private struct TargetPriceRow: View {
 struct PriceHistoryChart: View {
     let record: WatchRecord
     var body: some View {
-        // Prices hold until the next change: draw steps, extended to today.
-        let points = record.history + (record.history.last.map { [PricePoint(date: max(Date(), $0.date), price: $0.price)] } ?? [])
-        let peak = points.map(\.price).max() ?? 0
-        Chart(Array(points.enumerated()), id: \.offset) { item in
-            LineMark(x: .value(AppText.text("日期"), item.element.date), y: .value(AppText.text("价格"), item.element.price))
-                .interpolationMethod(.stepEnd)
-                .foregroundStyle(Color.accentColor)
-        }
-        .chartYScale(domain: 0...(peak > 0 ? peak * 1.12 : 10))
-        .chartYAxis {
-            AxisMarks { value in
-                AxisGridLine()
-                AxisValueLabel {
-                    if let price = value.as(Double.self) { Text(WatchService.format(price, currency: record.currency)) }
+        // iOS 15 build: Swift Charts is unavailable, so the recorded
+        // price points are listed instead of drawn as a chart.
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(record.history.enumerated()), id: \.offset) { _, point in
+                HStack {
+                    Text(point.date.formatted(date: .abbreviated, time: .omitted))
+                    Spacer()
+                    Text(WatchService.format(point.price, currency: record.currency))
                 }
+                .font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .frame(height: 160)
         .accessibilityLabel("价格走势")
     }
 }

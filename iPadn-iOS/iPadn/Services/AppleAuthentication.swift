@@ -46,7 +46,7 @@ enum AppleAuthentication {
         guard url.scheme?.lowercased() == "https", let host = url.host?.lowercased(),
               url.user == nil, url.password == nil, url.fragment == nil,
               url.port == nil || url.port == 443 else { return false }
-        let urlPath = url.path(percentEncoded: true)
+        let urlPath = url.path
         guard hasSafePath(urlPath) else { return false }
         if host == "auth.itunes.apple.com" {
             return nativePaths.contains(urlPath)
@@ -60,7 +60,7 @@ enum AppleAuthentication {
               url.scheme?.lowercased() == "https", let host = url.host?.lowercased(),
               url.user == nil, url.password == nil, url.fragment == nil,
               url.port == nil || url.port == 443 else { return false }
-        let urlPath = url.path(percentEncoded: true)
+        let urlPath = url.path
         guard hasSafePath(urlPath) else { return false }
         if host == "auth.itunes.apple.com" { return nativePaths.contains(urlPath) }
         if host == "downloaddispatch.itunes.apple.com" { return downloadDispatchPaths.contains(urlPath) }
@@ -255,7 +255,7 @@ enum AppleAuthentication {
     static func authenticate(endpoint: URL, body: Data, headers: [String: String] = [:],
         makeHeaders: (() async throws -> [String: String])? = nil,
         send: (URL, Data, [String: String]) async throws -> (Data, HTTPURLResponse),
-        pause: () async throws -> Void = { try await Task.sleep(for: .seconds(1)) },
+        pause: () async throws -> Void = { try await Task.sleep(nanoseconds: UInt64((1) * 1_000_000_000)) },
         report: (String) -> Void) async throws -> ([String: Any], HTTPURLResponse) {
         guard isEndpoint(endpoint) else { throw ToolError.message(AppText.text("Apple 登录地址无效")) }
         // A transport retry keeps exactly the same signed payload, including attempt.

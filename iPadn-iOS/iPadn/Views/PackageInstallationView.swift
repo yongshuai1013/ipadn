@@ -158,7 +158,7 @@ struct PackageInstallationView: View {
                     autoStartPending = true
                     autoStartTask = Task { @MainActor in
                         defer { autoStartPending = false; autoStartTask = nil }
-                        do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+                        do { try await Task.sleep(nanoseconds: UInt64((500) * 1_000_000)) } catch { return }
                         guard !Task.isCancelled else { return }
                         requestInstallation()
                     }
@@ -318,7 +318,7 @@ struct PackageInstallationView: View {
                         followUpTask?.cancel()
                         followUpTask = Task { @MainActor in
                             if local, !viaBrowser {
-                                do { try await Task.sleep(for: .seconds(6)) } catch { return }
+                                do { try await Task.sleep(nanoseconds: UInt64((6) * 1_000_000_000)) } catch { return }
                                 guard attempt == current else { return }
                                 if InstallLog.shared.manifestCount == served {
                                     message = nil; started = false; openingSystem = false
@@ -327,9 +327,9 @@ struct PackageInstallationView: View {
                                         : AppText.text("系统没能连接到 iPadn 的本机安装服务。请在「设置 › 通用 › 关于本机 › 证书信任设置」中确认已开启 iPadn 本机安装 CA；也可以改用一键安装。")
                                     return
                                 }
-                                do { try await Task.sleep(for: .seconds(6)) } catch { return }
+                                do { try await Task.sleep(nanoseconds: UInt64((6) * 1_000_000_000)) } catch { return }
                             } else {
-                                do { try await Task.sleep(for: .seconds(12)) } catch { return }
+                                do { try await Task.sleep(nanoseconds: UInt64((12) * 1_000_000_000)) } catch { return }
                             }
                             if attempt == current { openingSystem = false }
                         }

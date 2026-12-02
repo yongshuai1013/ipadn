@@ -28,8 +28,6 @@ struct InstallationSettingsView: View {
     @State private var importKind = ImportKind.certificate
     @State private var hasPairingFile = NativeInstaller.hasPairingFile
     @State private var removingPairingFile = false
-    @StateObject private var pairing = OnDevicePairing()
-    @State private var showingPairingGuide = false
     @Environment(\.scenePhase) private var scenePhase
     private enum Method: Hashable { case native, automatic, localCertificate, proxy }
     private var method: Binding<Method> {
@@ -65,12 +63,6 @@ struct InstallationSettingsView: View {
                     Label("App Store 能识别并更新安装的应用", systemImage: "checkmark.seal")
                     Label("可以直接覆盖 App Store 安装的应用，数据保留", systemImage: "arrow.triangle.2.circlepath")
                     LabeledContent("配对文件", value: hasPairingFile ? AppText.text("已导入") : AppText.text("未导入"))
-                    if OnDevicePairing.isSupported {
-                        Button { pairing.start(); showingPairingGuide = true } label: {
-                            actionLabel(hasPairingFile ? "重新配对" : "在本机配对", systemImage: "iphone.radiowaves.left.and.right", running: pairing.phase.isActive)
-                        }
-                        .disabled(pairing.phase.isActive).accessibilityIdentifier("installation.pair-on-device")
-                    }
                     Button("导入配对文件", systemImage: "square.and.arrow.down") { importPairingFile() }
                         .disabled(busy || !NativeInstaller.isSystemVersionSupported)
                         .accessibilityIdentifier("installation.pairing-file")
@@ -80,21 +72,7 @@ struct InstallationSettingsView: View {
                         Button("移除配对文件", systemImage: "trash", role: .destructive) { removingPairingFile = true }
                     }
                 } header: { Text("原生安装") } footer: {
-                    if OnDevicePairing.isSupported {
-                        Text("通过系统自带的安装服务安装，效果与用电脑安装相同。\n1. 点按「在本机配对」，然后打开「设置 › 隐私与安全性 › 开发者模式」，点按「与 iPadn 配对」，输入 iPadn 显示的配对码。看不到开发者模式时，需要先在该页面开启并重启设备。\n2. 安装前打开 LocalDevVPN 并点按连接，或使用已配置好环回路由的代理工具。\n修改锁屏密码、系统还原后需要重新配对。安装包不会离开这台设备。")
-                    } else {
-                        Text("通过系统自带的安装服务安装，效果与用电脑安装相同。需要两样东西：\n1. 从 App Store 安装 LocalDevVPN，安装前在其中点按连接。它与其他代理或 VPN 不能同时开启。\n2. 在电脑上用 idevice_pair 为这台设备生成「远程配对（RPPairing）」文件，放进「文件 › 我的 iPhone › iPadn」后点按「导入配对文件」，也可以从其他位置选取。系统更新或还原后可能需要重新生成。\n安装包不会离开这台设备。")
-                    }
-                }
-                if pairing.phase != .idle, !showingPairingGuide {
-                    Section {
-                        PairingStatusRow(phase: pairing.phase)
-                        if pairing.phase.isActive {
-                            Button("取消配对", role: .destructive) { pairing.cancel() }
-                                .frame(maxWidth: .infinity)
-                                .accessibilityIdentifier("installation.pairing-cancel")
-                        }
-                    }
+                    Text("通过系统自带的安装服务安装，效果与用电脑安装相同。需要两样东西：\n1. 从 App Store 安装 LocalDevVPN，安装前在其中点按连接。它与其他代理或 VPN 不能同时开启。\n2. 在电脑上用 idevice_pair 为这台设备生成「远程配对（RPPairing）」文件，放进「文件 › 我的 iPhone › iPadn」后点按「导入配对文件」，也可以从其他位置选取。系统更新或还原后可能需要重新生成。\n安装包不会离开这台设备。")
                 }
             } else if store.settings.automaticInstallation {
                 Section {
@@ -156,17 +134,6 @@ struct InstallationSettingsView: View {
             }
             .onDisappear { checkTask?.cancel(); checkTask = nil }
             .compatibleOnChange(of: scenePhase) { phase in if phase != .active, working == .profile { working = nil } }
-            .sheet(isPresented: $showingPairingGuide) {
-                PairingGuideView(pairing: pairing)
-                    .presentationDetents([.medium, .large])
-                    .interactiveDismissDisabled(pairing.phase.isActive)
-            }
-            .compatibleOnChange(of: pairing.phase) { phase in
-                if phase == .finished {
-                    hasPairingFile = NativeInstaller.hasPairingFile
-                    store.infoMessage = AppText.text("配对完成。安装前请在 LocalDevVPN 中连接，可以点按「检查连接」确认。")
-                }
-            }
             // Pairing files come as .plist, .rppairing or no extension at all.
             .fileImporter(isPresented: $importing, allowedContentTypes: importKind == .pairingFile ? [.propertyList, .xml, .data, .item] : [.data], allowsMultipleSelection: false) { result in
                 do {
@@ -274,7 +241,7 @@ struct InstallationSettingsView: View {
         Task {
             // The spinner stays until Settings opens with the profile (the app
             // leaves the screen) or a few seconds pass.
-            defer { busy = false; Task { try? await Task.sleep(for: .seconds(8)); if working == .profile { working = nil } } }
+            defer { busy = false; Task { try? await Task.sleep(nanoseconds: UInt64((8) * 1_000_000_000)); if working == .profile { working = nil } } }
             do {
                 guard let profile = try await Task.detached(priority: .userInitiated, operation: {
                     try InstallationCertificate.localProfile()
@@ -360,137 +327,5 @@ struct InstallationSettingsView: View {
             } catch is CancellationError {
             } catch { issue = error.localizedDescription }
         }
-    }
-}
-
-extension OnDevicePairing.Phase {
-    var isActive: Bool {
-        switch self {
-        case .waiting, .connected, .code: return true
-        default: return false
-        }
-    }
-}
-
-/// Where on-device pairing is, with the code to type once there is one.
-private struct PairingStatusRow: View {
-    let phase: OnDevicePairing.Phase
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            switch phase {
-            case .waiting:
-                Label("请打开「设置 › 隐私与安全性 › 开发者模式」，点按「与 iPadn 配对」。", systemImage: "gear")
-                    .fixedSize(horizontal: false, vertical: true)
-            case .connected:
-                Label("设备已连接，正在开始配对…", systemImage: "iphone.radiowaves.left.and.right")
-                    .fixedSize(horizontal: false, vertical: true)
-            case .code(let code):
-                Text("在「设置」中输入配对码").font(.subheadline).foregroundStyle(.secondary)
-                Text(code).font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit().tracking(6)
-                    .textSelection(.enabled).frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("installation.pairing-code")
-            case .finished:
-                Label("配对完成", systemImage: "checkmark.circle.fill")
-            case .failed(let message):
-                Label(message, systemImage: "exclamationmark.triangle")
-                    .fixedSize(horizontal: false, vertical: true)
-            case .idle:
-                EmptyView()
-            }
-        }
-        .font(.subheadline)
-        .padding(.vertical, 4)
-        .accessibilityIdentifier("installation.pairing-status")
-    }
-}
-
-/// Shown as soon as pairing starts: what to do next, where pairing is, and
-/// the code once the device asks for it.
-private struct PairingGuideView: View {
-    @ObservedObject var pairing: OnDevicePairing
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-    private var step: Int {
-        switch pairing.phase {
-        case .waiting: return 1
-        case .connected: return 2
-        case .code: return 3
-        case .finished: return 4
-        default: return 0
-        }
-    }
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    guideRow(1, "打开「设置」前往开发者模式", "点右上角「打开设置」会打开本应用设置页，请点左上角「< 设置」返回首页 ›「隐私与安全性」›「开发者模式」› 选「iPadn」")
-                    guideRow(2, "输入锁屏密码并等待连接", "点击 iPadn 后，如有验证弹窗请先输入锁屏密码并稍候建立连接")
-                    guideRow(3, "输入 6 位配对码", "配对码会在灵动岛、锁屏或此处显示，填入系统弹窗即可")
-                } footer: {
-                    Text("看不到「开发者模式」时，需要先在该页面开启并按提示重启设备。配对期间 iPadn 会在后台保持运行，完成后自动停止。")
-                }
-                // Nothing to show once pairing is cancelled; an empty card would remain.
-                if pairing.phase != .idle {
-                    Section { PairingStatusRow(phase: pairing.phase) }
-                }
-            }
-            .navigationTitle("在本机配对").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if pairing.phase.isActive {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("取消配对", role: .destructive) {
-                            pairing.cancel()
-                            dismiss()
-                        }
-                        .accessibilityIdentifier("installation.pairing-cancel")
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if pairing.phase.isActive {
-                        Button("打开设置") { openSettings() }.accessibilityIdentifier("installation.pairing-open-settings")
-                    } else {
-                        Button("完成") { dismiss() }
-                    }
-                }
-            }
-        }
-    }
-    // Keys, not Strings: Text(String) is shown verbatim and never translated.
-    private func guideRow(_ number: Int, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
-        let done = step > number && step != 0
-        let current = step == number
-        return HStack(alignment: .top, spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(done || current ? UX.tint : Color(.tertiarySystemFill))
-                    .frame(width: 26, height: 26)
-                if done {
-                    Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(UX.onAccent)
-                } else {
-                    Text("\(number)")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(current ? UX.onAccent : Color(.label).opacity(0.75))
-                }
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(current ? .semibold : .regular))
-                Text(detail).font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("installation.pairing-step.\(number)")
-    }
-    /// The Developer Mode page when the system allows it, else Settings.
-    private func openSettings() {
-        pairing.notifyHandoffIfWaiting()
-        let candidates = ["App-prefs:Privacy&path=DEVELOPER_MODE", "App-prefs:Privacy", UIApplication.openSettingsURLString]
-        func attempt(_ index: Int) {
-            guard index < candidates.count, let url = URL(string: candidates[index]) else { return }
-            openURL(url) { accepted in if !accepted { attempt(index + 1) } }
-        }
-        attempt(0)
     }
 }

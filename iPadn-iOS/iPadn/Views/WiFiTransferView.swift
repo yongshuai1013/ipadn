@@ -158,7 +158,7 @@ struct WiFiTransferView: View {
         .task(id: address) {
             // Stops after ten minutes without a download.
             while address != nil, !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
+                try? await Task.sleep(nanoseconds: UInt64((30) * 1_000_000_000))
                 if address != nil, Date().timeIntervalSince(lastActivity) > Self.idleLimit {
                     stop(AppText.text("闲置超过 10 分钟，传输已停止。"))
                 }
@@ -195,7 +195,7 @@ struct WiFiTransferView: View {
             if let previous = sessionPort {
                 // After a suspension the old listener can hold the port a moment longer.
                 for attempt in 0..<3 where reused == nil && !Task.isCancelled {
-                    if attempt > 0 { try? await Task.sleep(for: .milliseconds(120)) }
+                    if attempt > 0 { try? await Task.sleep(nanoseconds: UInt64((120) * 1_000_000)) }
                     reused = try? await next.start(items: items, port: previous)
                 }
             }

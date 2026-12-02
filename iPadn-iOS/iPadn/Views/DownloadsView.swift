@@ -1704,7 +1704,7 @@ struct DownloadTaskRow: View {
         }
         .task(id: celebrating) {
             guard celebrating else { return }
-            try? await Task.sleep(for: .milliseconds(1100))
+            try? await Task.sleep(nanoseconds: UInt64((1100) * 1_000_000))
             guard !Task.isCancelled else { return }
             celebrating = false
         }

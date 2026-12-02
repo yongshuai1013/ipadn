@@ -822,13 +822,13 @@ private struct ScrolledUnderBarModifier: ViewModifier {
 extension View {
     /// Sets `shown` once `active` has lasted a moment and clears it as soon
     /// as it ends, so quick work (a cache hit) never flashes a spinner.
-    func revealAfterDelay(_ active: Bool, into shown: Binding<Bool>, delay: Duration = .milliseconds(300)) -> some View {
+    func revealAfterDelay(_ active: Bool, into shown: Binding<Bool>, delay: TimeInterval = 0.3) -> some View {
         task(id: active) {
             guard active else {
                 if shown.wrappedValue { withAnimation(.easeOut(duration: 0.15)) { shown.wrappedValue = false } }
                 return
             }
-            try? await Task.sleep(for: delay)
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             guard !Task.isCancelled else { return }
             withAnimation(.easeIn(duration: 0.15)) { shown.wrappedValue = true }
         }
@@ -1351,9 +1351,9 @@ struct MarqueeText: View {
                 offset = 0
                 guard overflow > 1, !reduceMotion else { return }
                 do {
-                    try await Task.sleep(for: .milliseconds(900))
+                    try await Task.sleep(nanoseconds: UInt64((900) * 1_000_000))
                     withAnimation(.easeInOut(duration: max(0.8, Double(overflow) / 35))) { offset = -overflow - 14 }
-                    try await Task.sleep(for: .milliseconds(Int(max(0.8, Double(overflow) / 35) * 1000) + 1200))
+                    try await Task.sleep(nanoseconds: UInt64((Int(max(0.8, Double(overflow) / 35) * 1000) + 1200) * 1_000_000))
                     withAnimation(.easeInOut(duration: 0.45)) { offset = 0 }
                 } catch { offset = 0 }
             }

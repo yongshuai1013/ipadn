@@ -1899,7 +1899,6 @@
 				DEF93E8F8AC229A0D98BBEFA,
 				970FB190220EDCE2E3BBCD1A,
 				4ED35644D2543696A1034554,
-				87F88906E1FE65AD72091384,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -1912,7 +1911,6 @@
 				3A1926085471FC5F24CD7859,
 				4EDC8BFAFC6BD936B849F38C,
 				E6EFEE88595978CBA23F4B6F,
-				39E53A5B4D47BF25EC27D946,
 			);
 			sourceTree = "<group>";
 		};
@@ -2156,7 +2154,7 @@
 		653F00C218B171A375DB131B = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				CLANG_ENABLE_MODULES = YES;
@@ -2176,7 +2174,7 @@
 		C6E4775ECDD79062F35351BF = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				CLANG_ENABLE_MODULES = YES;
@@ -2393,12 +2391,10 @@
 				0D25A9A11793BE91427A3D7D,
 				609A52E5B24E5BB109D44D04,
 				DBBFC30291D55CDD50B10B32,
-				6D1D40D9616D7E90F1E634C7,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				5F2AABE8DFB1638A4A4E9731,
 			);
 			name = iPadn;
 			packageProductDependencies = (
@@ -2544,235 +2540,6 @@
 			productReference = 4ED35644D2543696A1034554;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		87F88906E1FE65AD72091384 = {
-			isa = PBXFileReference;
-			explicitFileType = "wrapper.app-extension";
-			includeInIndex = 0;
-			path = iPadnLiveActivity.appex;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		B9B6E775C9E3807FECDDBF17 = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = AppMark.swift;
-			sourceTree = "<group>";
-		};
-		DFBC772F97669146C26EDECB = {
-			isa = PBXBuildFile;
-			fileRef = B9B6E775C9E3807FECDDBF17;
-		};
-		F3696AC574B11DA928CB0594 = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = DownloadActivityAttributes.swift;
-			sourceTree = "<group>";
-		};
-		ECA8DAB969CA45AA8BB873DB = {
-			isa = PBXBuildFile;
-			fileRef = F3696AC574B11DA928CB0594;
-		};
-		5DADD55B273D7BFE271F15A5 = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = DownloadLiveActivity.swift;
-			sourceTree = "<group>";
-		};
-		12F6806C5D9416C0ED1FF953 = {
-			isa = PBXBuildFile;
-			fileRef = 5DADD55B273D7BFE271F15A5;
-		};
-		22BBF0B88BEA14A3FDE85551 = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = PairingActivityAttributes.swift;
-			sourceTree = "<group>";
-		};
-		C7ABAF1B8A596D9B74056CBE = {
-			isa = PBXBuildFile;
-			fileRef = 22BBF0B88BEA14A3FDE85551;
-		};
-		A6453BEED269FDBE2052F83D = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = PairingLiveActivity.swift;
-			sourceTree = "<group>";
-		};
-		286B99F3F2D6620776189450 = {
-			isa = PBXBuildFile;
-			fileRef = A6453BEED269FDBE2052F83D;
-		};
-		72EDFAA7189C9AA8FE6814A9 = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = ShortcutsWidget.swift;
-			sourceTree = "<group>";
-		};
-		D6C16E84972F929976EB9BFC = {
-			isa = PBXBuildFile;
-			fileRef = 72EDFAA7189C9AA8FE6814A9;
-		};
-		947188B458A1FB28E930E1FF = {
-			isa = PBXFileReference;
-			lastKnownFileType = text.plist.xml;
-			path = Info.plist;
-			sourceTree = "<group>";
-		};
-		747698A3D65DB53772BB4CD9 = {
-			isa = PBXFileReference;
-			lastKnownFileType = text.json.xcstrings;
-			path = Localizable.xcstrings;
-			sourceTree = "<group>";
-		};
-		27F6B51C72614BFE5D34792A = {
-			isa = PBXBuildFile;
-			fileRef = 747698A3D65DB53772BB4CD9;
-		};
-		EED3A2B96866204B3B7B2916 = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				27F6B51C72614BFE5D34792A,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		39E53A5B4D47BF25EC27D946 = {
-			isa = PBXGroup;
-			children = (
-				B9B6E775C9E3807FECDDBF17,
-				F3696AC574B11DA928CB0594,
-				5DADD55B273D7BFE271F15A5,
-				22BBF0B88BEA14A3FDE85551,
-				A6453BEED269FDBE2052F83D,
-				72EDFAA7189C9AA8FE6814A9,
-				947188B458A1FB28E930E1FF,
-				747698A3D65DB53772BB4CD9,
-			);
-			path = iPadnLiveActivity;
-			sourceTree = "<group>";
-		};
-		ABAB1DAEFEE463CAF5CC7A31 = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				DFBC772F97669146C26EDECB,
-				ECA8DAB969CA45AA8BB873DB,
-				12F6806C5D9416C0ED1FF953,
-				C7ABAF1B8A596D9B74056CBE,
-				286B99F3F2D6620776189450,
-				D6C16E84972F929976EB9BFC,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		4162F030F80DA64AC10BE48A = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = app.local.iPadn.LiveActivity;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
-				TARGETED_DEVICE_FAMILY = "1,2";
-				INFOPLIST_FILE = "iPadnLiveActivity/Info.plist";
-				GENERATE_INFOPLIST_FILE = NO;
-				MARKETING_VERSION = 2.3.5;
-				CURRENT_PROJECT_VERSION = 41;
-				SKIP_INSTALL = YES;
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
-				ONLY_ACTIVE_ARCH = YES;
-				ENABLE_TESTABILITY = YES;
-			};
-			name = Debug;
-		};
-		602C8E4536EEF68969E0EA47 = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = app.local.iPadn.LiveActivity;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
-				TARGETED_DEVICE_FAMILY = "1,2";
-				INFOPLIST_FILE = "iPadnLiveActivity/Info.plist";
-				GENERATE_INFOPLIST_FILE = NO;
-				MARKETING_VERSION = 2.3.5;
-				CURRENT_PROJECT_VERSION = 41;
-				SKIP_INSTALL = YES;
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
-			};
-			name = Release;
-		};
-		A6E42B98CB6A30B792DCE7C7 = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				4162F030F80DA64AC10BE48A,
-				602C8E4536EEF68969E0EA47,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		E56D0D10E7FBD5A0251B398D = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = A6E42B98CB6A30B792DCE7C7;
-			buildPhases = (
-				ABAB1DAEFEE463CAF5CC7A31,
-				EED3A2B96866204B3B7B2916,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = iPadnLiveActivity;
-			productName = iPadnLiveActivity;
-			productReference = 87F88906E1FE65AD72091384;
-			productType = "com.apple.product-type.app-extension";
-		};
-		6D1DE3AB287622A07B902120 = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 985959785319747668373CC6;
-			proxyType = 1;
-			remoteGlobalIDString = E56D0D10E7FBD5A0251B398D;
-			remoteInfo = iPadnLiveActivity;
-		};
-		5F2AABE8DFB1638A4A4E9731 = {
-			isa = PBXTargetDependency;
-			target = E56D0D10E7FBD5A0251B398D;
-			targetProxy = 6D1DE3AB287622A07B902120;
-		};
-		29C296BFB12C7EC437BC3604 = {
-			isa = PBXBuildFile;
-			fileRef = 87F88906E1FE65AD72091384;
-			settings = {
-				ATTRIBUTES = (
-					RemoveHeadersOnCopy,
-				);
-			};
-		};
-		6D1D40D9616D7E90F1E634C7 = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				29C296BFB12C7EC437BC3604,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		985959785319747668373CC6 = {
 			isa = PBXProject;
 			attributes = {
@@ -2814,7 +2581,6 @@
 				28842F0FBEF7D211F304ACBC,
 				BD64E34F3B89E990E8D455E3,
 				52A966A000CFCE4A907042FB,
-				E56D0D10E7FBD5A0251B398D,
 			);
 			packageReferences = (
 				9BC77B6C9BFAFB5749CF4757,

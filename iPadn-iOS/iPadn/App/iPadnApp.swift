@@ -78,7 +78,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // Device tests: open an iPadn link at launch, e.g. --open-url=ipadn://download?url=…
         if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--open-url=") }),
            let url = URL(string: String(argument.dropFirst("--open-url=".count))) {
-            Task { @MainActor in try? await Task.sleep(for: .seconds(2)); AppContainer.shared.handleURL(url) }
+            Task { @MainActor in try? await Task.sleep(nanoseconds: UInt64((2) * 1_000_000_000)); AppContainer.shared.handleURL(url) }
         }
         #endif
         return true
@@ -169,7 +169,6 @@ struct iPadnApp: App {
                 RemotePairingPort.invalidateCache()
                 store.downloads.resumeAutoInstalls()
                 AutoInstall.presentNext(store)
-                DownloadActivity.shared.sync()
                 if !LocalResources.isPreview, store.settings.appUpdateCheck {
                     Task { await store.checkAppUpdate() }
                 }

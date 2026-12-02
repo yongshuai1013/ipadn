@@ -931,7 +931,7 @@ final class ToolStore: ObservableObject {
         // does not contend with the floating notice animation or fire redundant network requests.
         accountSyncTask = Task { @MainActor [weak self] in
             if debounce {
-                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                do { try await Task.sleep(nanoseconds: UInt64((250) * 1_000_000)) } catch { return }
             } else {
                 await Task.yield()
             }

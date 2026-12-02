@@ -1119,7 +1119,6 @@ final class TFHomeModel: ObservableObject {
             UIApplication.shared.endBackgroundTask(current)
         }
         AppContainer.shared.downloads.syncTestFlightKeepAlive()
-        DownloadActivity.shared.sync()
     }
 
     var hasNetworkWarning: Bool {
