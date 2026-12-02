@@ -330,6 +330,21 @@ struct RootView: View {
         return 0
     }
 
+    /// The sidebar list as its own type-checking unit: inline inside
+    /// `body`, the list expression timed out the type checker.
+    private var sidebarList: some View {
+        List(selection: sidebarSelectionBinding) {
+            Section {
+                ForEach(destinations, id: \.id) { item in
+                    Label(item.title, systemImage: item.symbol)
+                        .badge(sidebarBadge(for: item.id))
+                        .tag(item.id)
+                }
+            }
+        }
+        .navigationTitle("iPadn")
+    }
+
     private var tabSelectionBinding: Binding<TabID> {
         Binding(
             get: { tabs.id },
@@ -358,16 +373,7 @@ struct RootView: View {
                 // blocking Account sub-page pushes when Pro Mode adds PackagesView.
                 let activeTab: TabID = (tabs.id == .packages && !store.settings.proMode) ? .search : tabs.id
                 NavigationView {
-                    List(selection: sidebarSelectionBinding) {
-                        Section {
-                            ForEach(destinations, id: \.id) { item in
-                                Label(item.title, systemImage: item.symbol)
-                                    .badge(sidebarBadge(for: item.id))
-                                    .tag(item.id)
-                            }
-                        }
-
-                    }.navigationTitle("iPadn")
+                    sidebarList
                     Group {
                         switch activeTab {
                         case .search: pageStack(.search)

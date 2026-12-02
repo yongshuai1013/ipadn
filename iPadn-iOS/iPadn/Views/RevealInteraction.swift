@@ -885,27 +885,7 @@ private struct RevealDeleteModifier: ViewModifier {
                 lastVisibleY = y
             }
             .background {
-                RevealGestureAttachment(enabled: enabled && !driver.isFilling, revealing: abs(driver.offset) > 1, isOwner: { RevealCoordinator.shared.active == id }, currentOffset: { driver.offset }, close: { RevealCoordinator.shared.clear(id, immediately: false) }) { state, translation, velocity, location, initialDirection in
-                    switch state {
-                    case .began:
-                        direction = driver.offset == 0 ? initialDirection : (driver.offset > 0 ? 1 : -1)
-                        RevealCoordinator.shared.activate(id) { [driver] immediately in
-                            driver.close(immediately: immediately)
-                        }
-                        driver.begin(width: width, direction: direction, reduced: reduceMotion, actionWidth: actionSize, count: actions.count)
-                        driver.change(translation: translation, velocity: velocity, distanceFromEdge: direction > 0 ? width - location.x : location.x)
-                    case .changed:
-                        driver.change(translation: translation, velocity: velocity, distanceFromEdge: direction > 0 ? width - location.x : location.x)
-                    case .ended:
-                        if driver.end(translation: translation, velocity: velocity) { commit() }
-                    case .cancelled, .failed:
-                        if driver.dragging {
-                            if RevealCoordinator.shared.active == id { RevealCoordinator.shared.clear(id, immediately: false) }
-                            else { driver.close() }
-                        }
-                    default: break
-                    }
-                }
+                RevealGestureAttachment(enabled: enabled && !driver.isFilling, revealing: abs(driver.offset) > 1, isOwner: { RevealCoordinator.shared.active == id }, currentOffset: { driver.offset }, close: { RevealCoordinator.shared.clear(id, immediately: false) }, changed: handleRevealGesture)
             }
             .compatibleOnChange(of: enabled) { enabled in
                 if !enabled {
@@ -935,6 +915,30 @@ private struct RevealDeleteModifier: ViewModifier {
             .compatibleAccessibilityActions(actions.map { item in
                 (title: item.title, perform: { if enabled { commit(item) } })
             })
+    }
+    /// The reveal gesture state machine, kept out of the modifier's
+    /// `body`: inline as the attachment's trailing closure it timed out
+    /// the type checker.
+    private func handleRevealGesture(_ state: UIGestureRecognizer.State, translation: CGFloat, velocity: CGFloat, location: CGPoint, initialDirection: CGFloat) {
+        switch state {
+        case .began:
+            direction = driver.offset == 0 ? initialDirection : (driver.offset > 0 ? 1 : -1)
+            RevealCoordinator.shared.activate(id) { [driver] immediately in
+                driver.close(immediately: immediately)
+            }
+            driver.begin(width: width, direction: direction, reduced: reduceMotion, actionWidth: actionSize, count: actions.count)
+            driver.change(translation: translation, velocity: velocity, distanceFromEdge: direction > 0 ? width - location.x : location.x)
+        case .changed:
+            driver.change(translation: translation, velocity: velocity, distanceFromEdge: direction > 0 ? width - location.x : location.x)
+        case .ended:
+            if driver.end(translation: translation, velocity: velocity) { commit() }
+        case .cancelled, .failed:
+            if driver.dragging {
+                if RevealCoordinator.shared.active == id { RevealCoordinator.shared.clear(id, immediately: false) }
+                else { driver.close() }
+            }
+        default: break
+        }
     }
     private func actionButton(_ item: RevealAction, frame: RevealDriver.ButtonFrame) -> some View {
         Button(role: item.role) { commit(item) } label: {

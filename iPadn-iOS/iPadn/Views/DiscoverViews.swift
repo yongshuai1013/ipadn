@@ -103,8 +103,10 @@ struct ChartView: View {
             .accessibilityLabel(AppText.text("榜单地区：\(StoreRegions.name(country.uppercased()))"))
             .accessibilityIdentifier("chart.region")
         }
-        if platform != .macOS {
-            ToolbarItem(placement: .compatibleTopBarTrailing) {
+        // The conditional lives inside the item: `ToolbarContentBuilder`
+        // has no `buildIf` before iOS 16.
+        ToolbarItem(placement: .compatibleTopBarTrailing) {
+            if platform != .macOS {
                 Menu {
                     Picker("分类", selection: $genre) {
                         ForEach(ChartGenre.allCases) { Text(verbatim: $0.title).tag($0) }

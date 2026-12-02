@@ -1598,7 +1598,7 @@ extension View {
     /// the same view, one per action.
     func compatibleAccessibilityActions(_ actions: [(title: String, perform: () -> Void)]) -> some View {
         actions.reduce(AnyView(self)) { view, action in
-            AnyView(view.accessibilityAction(named: Text(action.title), action: action.perform))
+            AnyView(view.accessibilityAction(named: Text(action.title), action.perform))
         }
     }
 
