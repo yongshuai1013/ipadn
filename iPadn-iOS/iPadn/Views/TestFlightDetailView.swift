@@ -193,8 +193,7 @@ struct TestFlightDetailView: View {
         .ignoresSafeArea(edges: .top)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(heroCollapsed ? .automatic : .hidden, for: .navigationBar)
-        .toolbarColorScheme(heroCollapsed ? nil : .dark, for: .navigationBar)
+        .compatibleHeroBarChrome(collapsed: heroCollapsed)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(verbatim: displayName)

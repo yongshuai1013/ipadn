@@ -1602,6 +1602,30 @@ extension View {
         }
     }
 
+    /// iOS 15 form of `.toolbarBackground(.visible, for: .tabBar)` +
+    /// `.toolbarBackground(.ultraThinMaterial, for: .tabBar)`: both are
+    /// iOS 16 modifiers; on iOS 15 the tab bar keeps its default
+    /// appearance.
+    @ViewBuilder func compatibleTabBarBackground() -> some View {
+        if #available(iOS 16, *) {
+            self
+                .toolbarBackground(.visible, for: .tabBar)
+                .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+        } else { self }
+    }
+
+    /// iOS 15 form of the hero navigation-bar chrome
+    /// (`.toolbarBackground` / `.toolbarColorScheme`, both iOS 16): on
+    /// iOS 15 the bar keeps its default appearance; the hero's UIKit
+    /// chrome configurator still drives the collapsed state.
+    @ViewBuilder func compatibleHeroBarChrome(collapsed: Bool) -> some View {
+        if #available(iOS 16, *) {
+            self
+                .toolbarBackground(collapsed ? .automatic : .hidden, for: .navigationBar)
+                .toolbarColorScheme(collapsed ? nil : .dark, for: .navigationBar)
+        } else { self }
+    }
+
     @ViewBuilder func compatibleBounce(trigger: some Equatable) -> some View {
         if #available(iOS 17, *) { symbolEffect(.bounce, value: trigger) }
         else { self }
