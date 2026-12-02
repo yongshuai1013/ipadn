@@ -788,7 +788,7 @@ private struct RevealDeleteModifier: ViewModifier {
     func body(content: Content) -> some View {
         let isRevealing = abs(driver.offset) > 1 || driver.dragging
         let cardRounding: CGFloat = grouping == .standalone ? 1 : driver.rounding
-        return content
+        let surface = content
             .buttonStyle(RevealRowButtonStyle())
             .environment(\.revealSuppressesPress, driver.blocksPress || driver.isFilling || abs(driver.offset) > 1)
             // Disabling the original control cancels an in-flight SwiftUI
@@ -875,6 +875,7 @@ private struct RevealDeleteModifier: ViewModifier {
                 bottom: grouping == .standalone ? 24 : 14 * driver.rounding,
                 verticalInset: grouping == .standalone ? verticalPadding : 0
             ))
+        return surface
             .compatibleOnGeometryChange(for: CGFloat.self) { $0.size.width } action: { nextWidth in
                 if abs(width - nextWidth) > 0.5 { width = nextWidth }
             }

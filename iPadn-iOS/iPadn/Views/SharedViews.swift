@@ -363,6 +363,13 @@ struct RootView: View {
     }
 
     var body: some View {
+        globalOverlays(baseBody)
+    }
+
+    /// The tab/split hierarchy plus its first tier of global handlers.
+    /// The remaining global overlays live in `globalOverlays(_:)`: as one
+    /// expression the whole chain timed out the type checker.
+    private var baseBody: some View {
         Group {
             if sizeClass == .regular {
                 // iOS 15 form of the sidebar layout (was `NavigationSplitView`):
@@ -509,6 +516,12 @@ struct RootView: View {
                 store.accountNav.removeRoutes { $0 == .credentials }
             }
         }
+    }
+
+    /// External-download prompt, global sheets and the notice overlay,
+    /// applied as a separate type-checking unit (see `baseBody`).
+    private func globalOverlays<V: View>(_ base: V) -> some View {
+        base
         .alert("确认通过外部链接下载？", isPresented: Binding(
             get: { store.externalDownloadPrompt != nil },
             set: { if !$0 { store.externalDownloadPrompt = nil } }
