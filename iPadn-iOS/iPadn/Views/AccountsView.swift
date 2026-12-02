@@ -34,7 +34,7 @@ private struct AccountsListContent: View {
                     ActiveAccountHeaderRow(account: account)
                         .padding(.vertical, 6)
                 } else {
-                    NavigationLink(value: AccountRoute.login) {
+                    AccountRouteLink(route: .login) {
                         HStack(spacing: 14) {
                             AccountAvatar(account: nil, size: 60)
                             VStack(alignment: .leading, spacing: 3) {
@@ -92,7 +92,7 @@ private struct AccountsListContent: View {
                                       // Text starts after the 20pt margin, 36pt avatar and 12pt gap.
                                       separatorInset: 68, title: "移除") { deleting = account }
                     }
-                    NavigationLink(value: AccountRoute.login) { Label("添加账号", systemImage: "plus") }
+                    AccountRouteLink(route: .login) { Label("添加账号", systemImage: "plus") }
                 } header: { Text("账号") } footer: {
                     Text(apple.accounts.contains(where: \.needsReauthentication)
                          ? "点按切换下载账号，点按带「重新登录」标记的账号可补全登录凭据，侧滑可移除。"
@@ -101,14 +101,14 @@ private struct AccountsListContent: View {
             }
             Section {
                 if InstalledAppsView.isSupported {
-                    NavigationLink(value: AccountRoute.installedApps) { Label("本机应用", systemImage: "iphone") }
+                    AccountRouteLink(route: .installedApps) { Label("本机应用", systemImage: "iphone") }
                         .accessibilityIdentifier("accounts.installed-apps")
-                    NavigationLink(value: AccountRoute.wifiTransfer) { Label("Wi‑Fi 传输", systemImage: "laptopcomputer.and.arrow.down") }
+                    AccountRouteLink(route: .wifiTransfer) { Label("Wi‑Fi 传输", systemImage: "laptopcomputer.and.arrow.down") }
                         .accessibilityIdentifier("account.wifi-transfer")
                 }
-                NavigationLink(value: AccountRoute.testFlight) { Label("TestFlight", systemImage: "airplane") }
+                AccountRouteLink(route: .testFlight) { Label("TestFlight", systemImage: "airplane") }
                     .accessibilityIdentifier("account.testflight")
-                NavigationLink(value: AccountRoute.settings(.root)) {
+                AccountRouteLink(route: .settings(.root)) {
                     AccountSettingsRow(store: store)
                 }
                 .accessibilityIdentifier("accounts.settings")
@@ -424,7 +424,7 @@ struct ExistingAccountVerificationView: View {
     @State private var sent = false
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             ScrollView {
                 VerificationStep(account: accountID, code: $code, busy: busy, issue: issue,
                                  submitTitle: AppText.text("验证并继续"), sent: sent, resend: requestCode, submit: verify)
@@ -437,6 +437,7 @@ struct ExistingAccountVerificationView: View {
             }
             .task { requestCode() }
         }
+        .navigationViewStyle(.stack)
     }
 
     /// Makes Apple send the code this page asks for. If Apple signs in without

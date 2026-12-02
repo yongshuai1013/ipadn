@@ -271,14 +271,20 @@ private struct PreviewScreen: View {
     private let args = ProcessInfo.processInfo.arguments
     var body: some View {
         Group {
-            if args.contains("--login") { NavigationStack { LoginView() } }
-            else if args.contains("--translation-settings") { NavigationStack { SettingsView(page: .appearance).accountNavigationDestinations() } }
-            else if args.contains("--detail"), let app = store.favorites.first { NavigationStack { AppDetailView(app: app) } }
-            else if args.contains("--installation") { NavigationStack { InstallationSettingsView() } }
-            else if args.contains("--support") { NavigationStack { SupportView() } }
+            if args.contains("--login") { NavigationView { LoginView() }.navigationViewStyle(.stack) }
+            else if args.contains("--translation-settings") {
+                RoutedNavigationStack(routes: Binding(get: { store.accountNav.routes }, set: { store.accountNav.setRoutes($0) })) {
+                    SettingsView(page: .appearance)
+                } destination: { route in
+                    AccountRouteDestinationView(route: route)
+                }
+            }
+            else if args.contains("--detail"), let app = store.favorites.first { NavigationView { AppDetailView(app: app) }.navigationViewStyle(.stack) }
+            else if args.contains("--installation") { NavigationView { InstallationSettingsView() }.navigationViewStyle(.stack) }
+            else if args.contains("--support") { NavigationView { SupportView() }.navigationViewStyle(.stack) }
             else if args.contains("--lock") { AppLockScreen(lock: AppLock.shared).onAppear { AppLock.shared.showPreview() }
                 .preferredColorScheme(store.settings.appearance == "dark" ? .dark : .light) }
-            else if args.contains("--installed") { NavigationStack { InstalledAppsView() } }
+            else if args.contains("--installed") { NavigationView { InstalledAppsView() }.navigationViewStyle(.stack) }
             else { RootView() }
         }
         .environment(\.dynamicTypeSize, args.contains("--largest-text") ? .accessibility5 : args.contains("--large-text") ? .accessibility2 : .large)

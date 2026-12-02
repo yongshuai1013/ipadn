@@ -293,7 +293,7 @@ struct DownloadsView: View {
                 .onAppear { presentedShareURL = file.url }
         }
         .sheet(item: $inspecting, onDismiss: flushPackageNavigation) { item in
-            NavigationStack {
+            NavigationView {
                 if let job = manager.jobs.first(where: { $0.id == item.id }) {
                     Form {
                         Section { AppRow(app: packageDisplayApp(job)); TaskStatusPill(status: job.status) }
@@ -350,7 +350,7 @@ struct DownloadsView: View {
                     }.toolPage().navigationTitle("任务详情").navigationBarTitleDisplayMode(.inline)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { inspecting = nil } } }
                 }
-            }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+            }.navigationViewStyle(.stack).presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
         .alert("通过链接下载", isPresented: $addLink) {
             TextField("https://…", text: $link).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
@@ -382,7 +382,7 @@ struct DownloadsView: View {
             }
         }
         .sheet(item: $inspectingPackage) { target in
-            NavigationStack {
+            NavigationView {
                 PackageInfoView(file: target.file, job: target.job)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
@@ -390,6 +390,7 @@ struct DownloadsView: View {
                         }
                     }
             }
+            .navigationViewStyle(.stack)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
         }
@@ -1097,7 +1098,7 @@ struct DownloadsView: View {
 
     private func tfTaskDetailSheet(_ item: TFProductItem) -> some View {
         let record = packages.attempts(url: item.fileURL).first
-        return NavigationStack {
+        return NavigationView {
             Form {
                 Section {
                     HStack(spacing: 14) {
@@ -1228,6 +1229,7 @@ struct DownloadsView: View {
                 }
             }
         }
+        .navigationViewStyle(.stack)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }

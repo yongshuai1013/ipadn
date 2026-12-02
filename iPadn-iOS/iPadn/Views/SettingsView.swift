@@ -53,7 +53,7 @@ struct SettingsView: View {
         }
     }
     private func pageLink(_ page: Page, _ symbol: String, _ identifier: String) -> some View {
-        NavigationLink(value: AccountRoute.settings(page)) { Label(page.title, systemImage: symbol) }
+        AccountRouteLink(route: .settings(page)) { Label(page.title, systemImage: symbol) }
             .accessibilityIdentifier(identifier)
     }
     var body: some View {
@@ -66,7 +66,7 @@ struct SettingsView: View {
                 pageLink(.appearance, "paintbrush", "settings.page.appearance")
                 pageLink(.lock, "lock", "settings.page.lock")
                 pageLink(.sources, "clock.arrow.circlepath", "settings.page.sources")
-                NavigationLink(value: AccountRoute.installation) { Label("安装设置", systemImage: "arrow.down.app") }
+                AccountRouteLink(route: .installation) { Label("安装设置", systemImage: "arrow.down.app") }
                     .accessibilityIdentifier("settings.installation")
                 pageLink(.maintenance, "wrench.and.screwdriver", "settings.page.maintenance")
             }
@@ -160,7 +160,7 @@ struct SettingsView: View {
             }
             if page == .appearance {
             Section {
-                NavigationLink(value: AccountRoute.searchRegions) {
+                AccountRouteLink(route: .searchRegions) {
                     HStack {
                         Text("商店地区")
                         Spacer()
@@ -241,7 +241,7 @@ struct SettingsView: View {
             if page == .sources {
             ForEach($store.settings.versionSources) { $source in
                 Section {
-                    NavigationLink(value: AccountRoute.versionSource(source.id)) {
+                    AccountRouteLink(route: .versionSource(source.id)) {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(source.name).foregroundStyle(.primary)
@@ -287,7 +287,7 @@ struct SettingsView: View {
                 Toggle("专业模式", isOn: $store.settings.proMode)
                     .accessibilityIdentifier("settings.pro-mode")
                 if store.settings.proMode {
-                    NavigationLink(value: AccountRoute.credentials) { Label("账号与设备标识", systemImage: "key") }
+                    AccountRouteLink(route: .credentials) { Label("账号与设备标识", systemImage: "key") }
                         .accessibilityIdentifier("settings.credentials")
                 }
             } footer: {
@@ -322,7 +322,7 @@ struct SettingsView: View {
                 Text("导出或恢复应用设置、版本来源、关注与应用记录、最近搜索，以及全部 Apple 账号资料、Cookie、登录令牌、密码与设备凭证。导出时可设置密码加密或直接明文导出，不包含已下载的安装包。")
             }
             Section("维护") {
-                NavigationLink(value: AccountRoute.storage) { Label("存储空间", systemImage: "internaldrive") }
+                AccountRouteLink(route: .storage) { Label("存储空间", systemImage: "internaldrive") }
                     .accessibilityIdentifier("settings.storage")
                 Button("清除历史版本缓存") { clearCache = true }
                     .actionConfirmation(isPresented: $clearCache, title: "清除历史版本缓存？", confirmTitle: "清除缓存") {
@@ -358,7 +358,7 @@ struct SettingsView: View {
                 .padding(.vertical, 2)
                 .accessibilityElement(children: .combine)
                 if let update = store.appUpdate {
-                    NavigationLink(value: AccountRoute.appUpdate) {
+                    AccountRouteLink(route: .appUpdate) {
                         Label("iPadn \(update.version) 可以更新", systemImage: "arrow.down.app.fill")
                             .foregroundStyle(.tint).fontWeight(.semibold)
                     }
@@ -389,7 +389,7 @@ struct SettingsView: View {
                 Link("项目与更新", destination: SupportLinks.releases)
             }
             Section {
-                NavigationLink(value: AccountRoute.support) { SupportRow() }
+                AccountRouteLink(route: .support) { SupportRow() }
                     .accessibilityIdentifier("settings.support")
                 Link(destination: SupportLinks.telegram) { TelegramChannelRow() }
                     .accessibilityIdentifier("settings.telegram")
@@ -649,7 +649,7 @@ struct AddVersionSourceView: View {
     @State private var source = VersionSource(name: AppText.text("新来源"), urlTemplate: "https://", containerKey: "data", reverse: false)
     @State private var error: String?
     var body: some View {
-        NavigationStack {
+        NavigationView {
             VersionSourceEditor(source: $source)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
@@ -665,5 +665,6 @@ struct AddVersionSourceView: View {
                     Button("好", role: .cancel) { error = nil }
                 } message: { Text(error ?? "") }
         }
+        .navigationViewStyle(.stack)
     }
 }

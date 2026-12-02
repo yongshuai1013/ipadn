@@ -176,41 +176,22 @@ struct ExternalDownloadPrompt: Identifiable, Equatable {
 
 @MainActor
 final class AccountNavigation: ObservableObject {
-    @Published var path = NavigationPath() {
-        didSet {
-            if path.isEmpty {
-                routes.removeAll()
-            } else if path.count < routes.count {
-                routes = Array(routes.prefix(path.count))
-            }
-        }
-    }
-    private(set) var routes: [AccountRoute] = []
+    /// iOS 15 navigation model: the route array is the single source of truth
+    /// (it replaces the iOS 16 `NavigationPath` binding; `RoutedNavigationStack`
+    /// renders one navigation level per element and truncates the array when
+    /// the user pops a level).
+    @Published private(set) var routes: [AccountRoute] = []
 
     func push(_ route: AccountRoute) {
         routes.append(route)
-        path.append(route)
     }
 
     func setRoutes(_ newRoutes: [AccountRoute]) {
-        var next = NavigationPath()
-        for route in newRoutes { next.append(route) }
         routes = newRoutes
-        path = next
     }
 
     func reset() {
         routes.removeAll()
-        if !path.isEmpty { path = NavigationPath() }
-    }
-
-    func notePresented(_ route: AccountRoute) {
-        guard path.count > 0 else { return }
-        if routes.count == path.count {
-            routes[routes.count - 1] = route
-        } else if routes.count < path.count {
-            routes.append(route)
-        }
     }
 
     func removeRoutes(where predicate: (AccountRoute) -> Bool) {

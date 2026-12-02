@@ -341,7 +341,14 @@ struct RootView: View {
     var body: some View {
         Group {
             if sizeClass == .regular {
-                NavigationSplitView {
+                // iOS 15 form of the sidebar layout (was `NavigationSplitView`):
+                // a double-column NavigationView. Only the active section's
+                // stack is mounted in the detail column—stacking sibling stacks
+                // in a ZStack causes SwiftUI to coalesce their navigation bars
+                // and path bindings, leaking hidden-tab toolbar buttons and
+                // blocking Account sub-page pushes when Pro Mode adds PackagesView.
+                let activeTab: TabID = (tabs.id == .packages && !store.settings.proMode) ? .search : tabs.id
+                NavigationView {
                     List(selection: sidebarSelectionBinding) {
                         Section {
                             ForEach(destinations, id: \.id) { item in
@@ -351,13 +358,7 @@ struct RootView: View {
                             }
                         }
 
-                    }.navigationTitle("iPadn").navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 300)
-                } detail: {
-                    // Mount only the active section's NavigationStack inside NavigationSplitView's
-                    // detail column. Stacking sibling NavigationStacks in a ZStack causes SwiftUI
-                    // to coalesce their navigation bars and path bindings—leaking hidden-tab toolbar
-                    // buttons and blocking Account sub-page pushes when Pro Mode adds PackagesView.
-                    let activeTab: TabID = (tabs.id == .packages && !store.settings.proMode) ? .search : tabs.id
+                    }.navigationTitle("iPadn")
                     Group {
                         switch activeTab {
                         case .search: pageStack(.search)
@@ -371,6 +372,7 @@ struct RootView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color(.systemGroupedBackground))
                 }
+                .navigationViewStyle(.doubleColumn)
             } else {
                 TabView(selection: tabSelectionBinding) {
                     pageStack(.search)
@@ -522,7 +524,7 @@ struct RootView: View {
                 .environmentObject(downloads)
         }
         .sheet(item: $store.loginPrompt) { prompt in
-            NavigationStack {
+            NavigationView {
                 LoginView(initialAccountID: prompt.accountID) {
                     let retry = prompt.retry
                     store.loginPrompt = nil
@@ -534,6 +536,7 @@ struct RootView: View {
                     }
                 }
             }
+            .navigationViewStyle(.stack)
         }
         .background {
             if let web = signer.webView {
@@ -565,27 +568,16 @@ struct RootView: View {
     @ViewBuilder private func pageStack(_ id: TabID) -> some View {
         switch id {
         case .packages:
-            NavigationStack(path: $packages.path) {
-                PackagesView().navigationDestination(for: PackageRoute.self) { route in
-                    Group {
-                        switch route {
-                        case .source(let id): PackageSourceDetailView(jobID: id)
-                        case .record(let id): DecryptDetailView(recordID: id)
-                        case .file(let url): PackageSourceDetailView(file: url)
-                        case .unlinked(let url): UnlinkedPackageView(url: url)
-                        case .history: DecryptHistoryView()
-                        case .options: DecryptOptionsView()
-                        case .help: DecryptHelpView()
-                        case .log(let id): DecryptLogView(recordID: id)
-                        }
-                    }
-                    .onAppear { packages.notePresented(route) }
-                }
+            RoutedNavigationStack(routes: Binding(get: { packages.routes }, set: { packages.applyRoutes($0) })) {
+                PackagesView()
+            } destination: { route in
+                PackageRouteDestinationView(route: route)
             }
         case .accounts:
             AccountsTabStack(nav: store.accountNav)
         default:
-            NavigationStack { page(id) }
+            NavigationView { page(id) }
+                .navigationViewStyle(.stack)
         }
     }
     @ViewBuilder private func tabLabel(_ item: Destination) -> some View {
@@ -609,48 +601,68 @@ struct RootView: View {
 private struct AccountsTabStack: View {
     @ObservedObject var nav: AccountNavigation
     var body: some View {
-        NavigationStack(path: $nav.path) {
+        RoutedNavigationStack(routes: Binding(get: { nav.routes }, set: { nav.setRoutes($0) })) {
             AccountsView()
-                .accountNavigationDestinations()
+        } destination: { route in
+            AccountRouteDestinationView(route: route)
         }
     }
 }
 
-private struct AccountNavigationDestinationsModifier: ViewModifier {
-    @EnvironmentObject private var store: ToolStore
-    func body(content: Content) -> some View {
-        content.navigationDestination(for: AccountRoute.self) { route in
-            Group {
-                switch route {
-                case .login:
-                    LoginView()
-                case .reauthenticate(let id):
-                    LoginView(initialAccountID: id)
-                case .installedApps:
-                    InstalledAppsView()
-                case .wifiTransfer:
-                    WiFiTransferView()
-                case .testFlight:
-                    TestFlightRouteDestination()
-                case .settings(let page):
-                    SettingsView(page: page)
-                case .searchRegions:
-                    SearchRegionsView()
-                case .installation:
-                    InstallationSettingsView()
-                case .credentials:
-                    ProModeCredentialsDestination()
-                case .storage:
-                    StorageView()
-                case .versionSource(let id):
-                    VersionSourceRouteDestination(sourceID: id)
-                case .appUpdate:
-                    AppUpdateRouteDestination()
-                case .support:
-                    SupportView()
-                }
+/// Destination builder for `AccountRoute` (was the iOS 16
+/// `navigationDestination(for: AccountRoute.self)` registration).
+struct AccountRouteDestinationView: View {
+    let route: AccountRoute
+    var body: some View {
+        Group {
+            switch route {
+            case .login:
+                LoginView()
+            case .reauthenticate(let id):
+                LoginView(initialAccountID: id)
+            case .installedApps:
+                InstalledAppsView()
+            case .wifiTransfer:
+                WiFiTransferView()
+            case .testFlight:
+                TestFlightRouteDestination()
+            case .settings(let page):
+                SettingsView(page: page)
+            case .searchRegions:
+                SearchRegionsView()
+            case .installation:
+                InstallationSettingsView()
+            case .credentials:
+                ProModeCredentialsDestination()
+            case .storage:
+                StorageView()
+            case .versionSource(let id):
+                VersionSourceRouteDestination(sourceID: id)
+            case .appUpdate:
+                AppUpdateRouteDestination()
+            case .support:
+                SupportView()
             }
-            .onAppear { store.accountNav.notePresented(route) }
+        }
+    }
+}
+
+/// Destination builder for `PackageRoute` in the packages tab stack (was the
+/// iOS 16 `navigationDestination(for: PackageRoute.self)` registration).
+struct PackageRouteDestinationView: View {
+    let route: PackageRoute
+    var body: some View {
+        Group {
+            switch route {
+            case .source(let id): PackageSourceDetailView(jobID: id)
+            case .record(let id): DecryptDetailView(recordID: id)
+            case .file(let url): PackageSourceDetailView(file: url)
+            case .unlinked(let url): UnlinkedPackageView(url: url)
+            case .history: DecryptHistoryView()
+            case .options: DecryptOptionsView()
+            case .help: DecryptHelpView()
+            case .log(let id): DecryptLogView(recordID: id)
+            }
         }
     }
 }
@@ -754,12 +766,6 @@ private struct AppUpdateRouteDestination: View {
                 dismiss()
             }
         }
-    }
-}
-
-extension View {
-    func accountNavigationDestinations() -> some View {
-        modifier(AccountNavigationDestinationsModifier())
     }
 }
 

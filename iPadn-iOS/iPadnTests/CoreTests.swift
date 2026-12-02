@@ -3061,15 +3061,15 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(store.tabs.id, .accounts)
         XCTAssertEqual(store.tabs.selection, 4)
         XCTAssertEqual(store.accountNav.routes, [.settings(.root)])
-        XCTAssertEqual(store.accountNav.path.count, 1)
+        XCTAssertEqual(store.accountNav.routes.count, 1)
 
         store.accountNav.push(.credentials)
-        XCTAssertEqual(store.accountNav.path.count, 2)
+        XCTAssertEqual(store.accountNav.routes.count, 2)
         store.settings.proMode = false
         XCTAssertEqual(store.tabs.id, .accounts)
         XCTAssertEqual(store.tabs.selection, 3)
         XCTAssertEqual(store.accountNav.routes, [.settings(.root)])
-        XCTAssertEqual(store.accountNav.path.count, 1)
+        XCTAssertEqual(store.accountNav.routes.count, 1)
 
         let tempSource = VersionSource(name: "TempSource", urlTemplate: "https://example.com/{id}", containerKey: "data", reverse: false)
         store.settings.versionSources.append(tempSource)

@@ -1523,19 +1523,22 @@ extension View {
         else { onChange(of: value, perform: action) }
     }
 
+    /// iOS 15 form of `navigationDestination(item:)`: a hidden background
+    /// link driven by the item binding. Setting the item pushes the
+    /// destination inside the enclosing `NavigationView`; popping it (back
+    /// button or swipe) clears the item.
     @ViewBuilder func compatibleNavigationDestination<Item: Hashable, Destination: View>(
         item: Binding<Item?>, @ViewBuilder destination: @escaping (Item) -> Destination
     ) -> some View {
-        if #available(iOS 17, *) {
-            navigationDestination(item: item, destination: destination)
-        } else {
-            navigationDestination(isPresented: Binding(
+        background(
+            NavigationLink(isActive: Binding(
                 get: { item.wrappedValue != nil },
                 set: { if !$0 { item.wrappedValue = nil } }
             )) {
                 if let value = item.wrappedValue { destination(value) }
-            }
-        }
+            } label: { EmptyView() }
+            .hidden()
+        )
     }
 
     @ViewBuilder func compatibleInteractionShape<S: Shape>(_ shape: S) -> some View {
@@ -1749,5 +1752,107 @@ struct MenuChip: UIViewRepresentable {
             let center = view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: window)
             return UITargetedPreview(view: view, parameters: parameters, target: UIPreviewTarget(container: window, center: center))
         }
+    }
+}
+
+// MARK: - iOS 15 Routed Navigation
+
+/// iOS 15 replacement for `NavigationStack(path:)` + `navigationDestination(for:)`.
+///
+/// The route array is the single source of truth: level 0 renders `root`,
+/// level `n` renders `destination(routes[n - 1])`. Each level carries a
+/// hidden `NavigationLink` in its background whose `isActive` mirrors
+/// `routes.count > depth`; when the user pops a level, the binding truncates
+/// the array, so programmatic pushes/pops and user navigation stay in sync
+/// exactly as they did through the iOS 16 path binding.
+struct RoutedNavigationStack<Route: Hashable, Root: View, Destination: View>: View {
+    @Binding var routes: [Route]
+    @ViewBuilder let root: () -> Root
+    @ViewBuilder let destination: (Route) -> Destination
+
+    var body: some View {
+        NavigationView {
+            RoutedNavigationLevel(routes: $routes, depth: 0, root: root, destination: destination)
+        }
+        .navigationViewStyle(.stack)
+    }
+}
+
+private struct RoutedNavigationLevel<Route: Hashable, Root: View, Destination: View>: View {
+    @Binding var routes: [Route]
+    let depth: Int
+    @ViewBuilder let root: () -> Root
+    @ViewBuilder let destination: (Route) -> Destination
+
+    var body: some View {
+        Group {
+            if depth == 0 {
+                root()
+            } else if routes.indices.contains(depth - 1) {
+                destination(routes[depth - 1])
+            }
+        }
+        .background {
+            NavigationLink(isActive: isActive) {
+                RoutedNavigationLevel(routes: $routes, depth: depth + 1, root: root, destination: destination)
+            } label: { EmptyView() }
+            .hidden()
+        }
+    }
+
+    private var isActive: Binding<Bool> {
+        Binding(
+            get: { routes.count > depth },
+            set: { if !$0 { routes = Array(routes.prefix(depth)) } }
+        )
+    }
+}
+
+/// Row-styled replacement for `NavigationLink(value:)` inside a routed stack:
+/// a button row with the same disclosure chevron the codebase already draws
+/// on its button rows; tapping appends the route to the stack's coordinator
+/// and the stack host performs the push.
+struct RoutedRowLink<Route, Label: View>: View {
+    let route: Route
+    let push: (Route) -> Void
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        Button {
+            push(route)
+        } label: {
+            HStack(spacing: 12) {
+                label()
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// `RoutedRowLink` bound to the account navigation coordinator.
+struct AccountRouteLink<Label: View>: View {
+    let route: AccountRoute
+    @ViewBuilder let label: () -> Label
+    @EnvironmentObject private var store: ToolStore
+
+    var body: some View {
+        RoutedRowLink(route: route, push: { store.accountNav.push($0) }, label: label)
+    }
+}
+
+/// `RoutedRowLink` bound to the package-route push environment value
+/// (the packages tab stack by default; a local stack may override it).
+struct PackageRouteLink<Label: View>: View {
+    let route: PackageRoute
+    @ViewBuilder let label: () -> Label
+    @Environment(\.packageRoutePush) private var pushRoute
+
+    var body: some View {
+        RoutedRowLink(route: route, push: pushRoute, label: label)
     }
 }

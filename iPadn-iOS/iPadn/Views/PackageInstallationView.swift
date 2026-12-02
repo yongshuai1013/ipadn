@@ -47,7 +47,7 @@ struct PackageInstallationView: View {
     private var isLockedInSystemInstall: Bool { nativePhase?.isCancellable == false }
     private var canCancel: Bool { autoStartPending || busy || isNativeCancellable }
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Form {
                 Section {
                     VStack(spacing: 14) {
@@ -168,6 +168,7 @@ struct PackageInstallationView: View {
                     Button("知道了", role: .cancel) { issue = nil }
                 } message: { Text(issue ?? "") }
         }
+        .navigationViewStyle(.stack)
     }
     /// What this install method needs to succeed.
     private var installationHint: String {

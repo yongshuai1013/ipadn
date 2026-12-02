@@ -237,7 +237,7 @@ struct TFVerificationSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             ScrollView {
                 VStack(spacing: 18) {
                     Image(systemName: isSMS ? "message.badge.filled.fill" : "lock.shield.fill")
@@ -305,6 +305,7 @@ struct TFVerificationSheet: View {
                 }
             }
         }
+        .navigationViewStyle(.stack)
         .interactiveDismissDisabled()
         .presentationDetents([.medium, .large])
     }
@@ -319,7 +320,7 @@ struct TFPhoneSelectionSheet: View {
     let onCancel: () -> Void
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             List {
                 Section {
                     ForEach(phones) { phone in
@@ -358,6 +359,7 @@ struct TFPhoneSelectionSheet: View {
                 }
             }
         }
+        .navigationViewStyle(.stack)
         .interactiveDismissDisabled()
         .presentationDetents([.medium, .large])
     }
@@ -447,26 +449,29 @@ struct TFDecryptTarget: Identifiable {
 struct TFDecryptModalSheet: View {
     let recordID: UUID
     @Environment(\.dismiss) private var dismiss
+    /// Local route stack for this modal (was an unbound `NavigationStack`;
+    /// only the log and help routes resolve here, everything else is empty).
+    @State private var routes: [PackageRoute] = []
 
     var body: some View {
-        NavigationStack {
+        RoutedNavigationStack(routes: $routes) {
             DecryptDetailView(recordID: recordID)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("完成") { dismiss() }
                     }
                 }
-                .navigationDestination(for: PackageRoute.self) { route in
-                    switch route {
-                    case let .log(id):
-                        DecryptLogView(recordID: id)
-                    case .help:
-                        DecryptHelpView()
-                    default:
-                        EmptyView()
-                    }
-                }
+        } destination: { route in
+            switch route {
+            case let .log(id):
+                DecryptLogView(recordID: id)
+            case .help:
+                DecryptHelpView()
+            default:
+                EmptyView()
+            }
         }
+        .environment(\.packageRoutePush) { route in routes.append(route) }
     }
 }
 
@@ -528,7 +533,7 @@ struct TFInstallSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Form {
                 Section {
                     HStack(spacing: 14) {
@@ -679,6 +684,7 @@ struct TFInstallSheet: View {
                 dismiss()
             }
         }
+        .navigationViewStyle(.stack)
         .presentationDetents([.medium, .large])
     }
 
@@ -790,7 +796,7 @@ struct TFAccountSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             List {
                 // Current TestFlight Account Summary (clean minimal dot, no raw DSID/tag clutter)
                 Section {
@@ -949,6 +955,7 @@ struct TFAccountSheet: View {
                 dismiss()
             }
         }
+        .navigationViewStyle(.stack)
         .presentationDetents([.large])
     }
 }
@@ -960,7 +967,7 @@ struct TFDiagnosticsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             TFDiagnosticsContent(model: model, dismissSheet: { dismiss() })
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -968,6 +975,7 @@ struct TFDiagnosticsSheet: View {
                     }
                 }
         }
+        .navigationViewStyle(.stack)
         .presentationDetents([.medium, .large])
     }
 }

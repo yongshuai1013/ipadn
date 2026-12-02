@@ -5,6 +5,22 @@ enum PackageRoute: Hashable {
     case source(UUID), record(UUID), file(URL), unlinked(URL), history, options, help, log(UUID)
 }
 
+/// Push target for `PackageRoute` row links. In the iOS 16 design these were
+/// `NavigationLink(value:)`, which push onto whichever navigation stack hosts
+/// the link; on iOS 15 the push is explicit. The default pushes onto the
+/// packages tab stack (the shared presentation coordinator); a local stack
+/// (e.g. the TestFlight decrypt modal) overrides this with its own routes.
+private struct PackageRoutePushKey: EnvironmentKey {
+    static let defaultValue: (PackageRoute) -> Void = { FairPlayPresentation.shared.push($0) }
+}
+
+extension EnvironmentValues {
+    var packageRoutePush: (PackageRoute) -> Void {
+        get { self[PackageRoutePushKey.self] }
+        set { self[PackageRoutePushKey.self] = newValue }
+    }
+}
+
 struct StandalonePackageMeta: Equatable {
     let name: String
     let version: String
@@ -18,16 +34,11 @@ struct StandalonePackageMeta: Equatable {
 @MainActor
 final class FairPlayPresentation: ObservableObject {
     static let shared = FairPlayPresentation()
-    @Published var path = NavigationPath() {
-        didSet {
-            if path.isEmpty {
-                routes.removeAll()
-            } else if path.count < routes.count {
-                routes = Array(routes.prefix(path.count))
-            }
-        }
-    }
-    private(set) var routes: [PackageRoute] = []
+    /// iOS 15 navigation model: the route array is the single source of truth
+    /// (it replaces the iOS 16 `NavigationPath` binding; `RoutedNavigationStack`
+    /// renders one navigation level per element and truncates the array when
+    /// the user pops a level).
+    @Published private(set) var routes: [PackageRoute] = []
     @Published private(set) var navigationRevision = UUID()
     @Published private(set) var fileRevision = UUID()
     @Published var replacement: StartRequest?
@@ -76,17 +87,20 @@ final class FairPlayPresentation: ObservableObject {
     var records: DecryptRecordStore { .shared }
 
     func navigate(_ route: PackageRoute) {
-        var next = NavigationPath()
-        next.append(route)
         routes = [route]
-        path = next
         navigationRevision = UUID()
     }
 
     func push(_ route: PackageRoute) {
         routes.append(route)
-        path.append(route)
         navigationRevision = UUID()
+    }
+
+    /// Applies a stack-host driven route change (level pops / truncation).
+    /// Does not bump `navigationRevision`, mirroring the old path-binding
+    /// `didSet` behaviour.
+    func applyRoutes(_ newRoutes: [PackageRoute]) {
+        routes = newRoutes
     }
 
     func showLibrary() {
@@ -97,16 +111,6 @@ final class FairPlayPresentation: ObservableObject {
     /// Resets the package stack without bumping `navigationRevision` (used when leaving Pro Mode).
     func clearPath() {
         routes.removeAll()
-        if !path.isEmpty { path = NavigationPath() }
-    }
-
-    func notePresented(_ route: PackageRoute) {
-        guard path.count > 0 else { return }
-        if routes.count == path.count {
-            routes[routes.count - 1] = route
-        } else if routes.count < path.count {
-            routes.append(route)
-        }
     }
 
     var previousRoute: PackageRoute? {

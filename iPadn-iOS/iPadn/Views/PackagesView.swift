@@ -449,7 +449,7 @@ struct PackagesView: View {
             if job.status == .completed {
                 importSucceeded += 1
                 if !importing && importAllowsAutoOpen && importedIDs.count == 1,
-                   store.tabs.id == .packages, ui.path.isEmpty {
+                   store.tabs.id == .packages, ui.routes.isEmpty {
                     singleCompletedID = job.id
                 }
                 finished.insert(job.id)

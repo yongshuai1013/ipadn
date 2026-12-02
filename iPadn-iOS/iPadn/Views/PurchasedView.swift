@@ -263,7 +263,12 @@ struct PurchasedView: View {
                 Section { EmptyState(title: "尚未登录", message: "登录后即可查看你获取过的应用。", symbol: "person.crop.circle.badge.checkmark", actionTitle: "登录账号", action: { showLogin = true }) }
             }
         }
-        .navigationDestination(isPresented: $showLogin) { LoginView() }
+        .background {
+            NavigationLink(isActive: $showLogin) {
+                LoginView()
+            } label: { EmptyView() }
+            .hidden()
+        }
         .sheet(item: $share) { file in ShareSheet(items: [file.url]) }
         .task { await store.ensureOwnedLoaded() }
         .toolPage()

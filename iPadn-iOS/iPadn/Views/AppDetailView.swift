@@ -433,10 +433,13 @@ struct AppDetailView: View {
         } message: {
             Text("输入 DMG、PKG 或 ZIP 安装包的下载链接。")
         }
-        .navigationDestination(isPresented: $showLogin) {
-            LoginView(initialAccountID: reauthenticationID, onSignedIn: {
-                reauthenticationID = nil
-            })
+        .background {
+            NavigationLink(isActive: $showLogin) {
+                LoginView(initialAccountID: reauthenticationID, onSignedIn: {
+                    reauthenticationID = nil
+                })
+            } label: { EmptyView() }
+            .hidden()
         }
         .sheet(isPresented: $showVerification, onDismiss: {
             guard verifiedForRetry else {
